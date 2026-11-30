@@ -1810,10 +1810,88 @@
 }
 
 .kz-modal-desc-text {
-  margin: 0;
+  margin: 0 0 8px 0;
   font-size: 0.9rem;
   color: var(--kz-text-muted);
   line-height: 1.6;
+}
+
+.kz-modal-agenda {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.kz-modal-agenda-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #faf7fb;
+  border: 1px solid rgba(85, 53, 94, 0.08);
+}
+
+.kz-modal-outline {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.kz-modal-outline-heading {
+  margin: 0 0 8px;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--kz-text, #1f1630);
+  line-height: 1.4;
+}
+
+.kz-modal-outline-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.kz-modal-outline-list li {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #faf7fb;
+  border: 1px solid rgba(85, 53, 94, 0.08);
+}
+
+.kz-modal-outline-topic {
+  font-size: 0.9rem;
+  color: var(--kz-text, #2b2433);
+  line-height: 1.45;
+}
+
+.kz-modal-outline-speaker {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #aa2d7b;
+  line-height: 1.4;
+}
+
+.kz-modal-agenda-time {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  color: #aa2d7b;
+}
+
+.kz-modal-agenda-text {
+  font-size: 0.875rem;
+  line-height: 1.45;
+  color: #3d2a46;
 }
 
 .kz-modal-bullets {

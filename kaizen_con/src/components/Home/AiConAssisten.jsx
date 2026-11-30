@@ -150,7 +150,7 @@ export default function AiConAssisten() {
         </svg>
       </div>
 
-      <div className="kz-assistant-container">
+      <div className="kz-assistant-container" data-tour="kai">
         {/* HEADER: AI CONFERENCE ASSISTANT */}
         <div className="kz-assistant-header">
           <div className="kz-assistant-tag-wrap">

@@ -10,7 +10,7 @@ export default function ConferenceVenue() {
     'https://www.google.com/maps/search/?api=1&query=Hyatt+Regency+Ahmedabad+Ashram+Road+Gujarat';
 
   return (
-    <section className="kz-venue-section" aria-label="Conference Venue">
+    <section className="kz-venue-section" id="venue" data-tour="venue" aria-label="Conference Venue">
       <div className="kz-venue-container">
         {/* Section Header */}
         <div className="kz-venue-header">

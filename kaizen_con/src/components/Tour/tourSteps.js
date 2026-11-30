@@ -1,0 +1,53 @@
+export const TOUR_STEPS = [
+  {
+    id: 'home',
+    title: 'Welcome to KaizenCon',
+    body: 'KaizenCon 2027 is an international conference on surgery, technology, and intelligent healthcare, held 1–3 January in Ahmedabad. Use this site to explore the programme, faculty, AI experience, venue, and how to take part.',
+    path: '/',
+    selector: '[data-tour="home"]',
+  },
+  {
+    id: 'programme',
+    title: 'Programme',
+    body: 'The programme is the conference schedule. Browse scientific sessions, live surgeries, and day-by-day timings, then use the day tabs and filters to find what you want to attend.',
+    path: '/programme',
+    selector: '[data-tour="programme-page"]',
+  },
+  {
+    id: 'faculty',
+    title: 'Faculty',
+    body: 'Meet the surgeons, speakers, and experts joining KaizenCon. Open a profile to read more, or follow All faculty for the complete list.',
+    path: '/',
+    selector: '[data-tour="faculty"]',
+  },
+  {
+    id: 'kai',
+    title: 'KAI',
+    body: 'KAI is the KaizenCon AI experience. This assistant is trained on the programme, faculty, and schedule, so you can ask what to attend, who is speaking, and which sessions cover a topic. AI Experience in the menu adds personalised recommendations, live Q&A, and a knowledge base.',
+    path: '/',
+    selector: '[data-tour="kai"]',
+  },
+  {
+    id: 'venue',
+    title: 'Conference venue',
+    body: 'KaizenCon 2027 is held at Hyatt Regency Ahmedabad, Ashram Road. Review the halls and stay here, then use View on Map whenever you want directions. The map link stays available during this step.',
+    path: '/',
+    selector: '[data-tour="venue"]',
+    preserveBottom: true,
+  },
+  {
+    id: 'contact',
+    title: 'Contact us',
+    body: 'Reach the organising committee for enquiries, registration help, or anything else you need. Send a message with the form, or use the contact details beside it.',
+    path: '/contact',
+    selector: '[data-tour="contact-page"]',
+  },
+  {
+    id: 'brochure',
+    title: 'Download the brochure',
+    body: 'Download the official KaizenCon 2027 brochure for the programme, faculty, and conference details. This is the brochure button on the site.',
+    selector: '[data-tour="brochure"]',
+    mobileSelector: '[data-tour="brochure-mobile"]',
+    openDrawer: true,
+  },
+];

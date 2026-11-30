@@ -72,7 +72,7 @@ export default function FacultyDetailModal({ speaker, onClose }) {
             <h3 id="modal-speaker-name" className="kz-spk-modal-name">
               {speaker.name}
             </h3>
-            <p className="kz-spk-modal-role">{speaker.role}</p>
+            {speaker.role ? <p className="kz-spk-modal-role">{speaker.role}</p> : null}
             {speaker.institution && (
               <p className="kz-spk-modal-institute">{speaker.institution}</p>
             )}

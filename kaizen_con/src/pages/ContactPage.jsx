@@ -142,7 +142,7 @@ export default function ContactPage() {
       {/* 3. MAIN FORM & DETAILS SECTION */}
       <section className="kz-contact-main-section">
         <div className="kz-contact-container">
-          <div className="kz-contact-main-grid">
+          <div className="kz-contact-main-grid" data-tour="contact-page">
             
             {/* Left: Interactive Form */}
             <div className="kz-contact-form-column">
@@ -391,12 +391,11 @@ export default function ContactPage() {
                     </div>
                     <div className="kz-connect-venue-heading-text">
                       <h4 className="kz-connect-venue-title">Venue</h4>
-                      <p className="kz-connect-venue-center">International Conference Centre</p>
+                      <p className="kz-connect-venue-center">Hyatt Regency Ahmedabad</p>
                     </div>
                   </div>
                   <div className="kz-connect-venue-address">
-                    <p>1 Conference Boulevard</p>
-                    <p>International Medical District</p>
+                    <p>Ashram Road, Ahmedabad, Gujarat – 380009, India</p>
                     <p>1–3 January 2027 | Ahmedabad, India</p>
                   </div>
                 </div>
@@ -432,7 +431,7 @@ export default function ContactPage() {
                     <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" />
                     <circle cx="12" cy="10" r="3" />
                   </svg>
-                  <span>Ashram Road, Usmanpura, Ahmedabad, Gujarat 380014</span>
+                  <span>Ashram Road, Ahmedabad, Gujarat – 380009, India</span>
                 </p>
               </div>
 

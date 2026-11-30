@@ -76,12 +76,16 @@ export default function SpeakersSection() {
 
           const primarySchedule = speakerSchedules[0] || null;
 
+          const city = typeof spk.city === 'string' ? spk.city.trim() : '';
+          const country = typeof spk.country === 'string' ? spk.country.trim() : '';
+          const location = city || country;
+
           return {
             id: spk.id || spk.speaker_id || `spk-${idx}`,
             initials,
             image: spk.profile_image_url ? getImageUrl(spk.profile_image_url) : '',
             name: fullName,
-            role: spk.designation || 'Faculty Specialist',
+            role: location,
             institution: spk.institution || spk.institute || '',
             topic,
             sessions,
@@ -113,7 +117,7 @@ export default function SpeakersSection() {
   }, []);
 
   return (
-    <section className="kz-featured-speakers-section" id="faculty" aria-label="Featured Faculty">
+    <section className="kz-featured-speakers-section" id="faculty" data-tour="faculty" aria-label="Featured Faculty">
       <div className="kz-featured-speakers-container">
         {/* Header Bar */}
         <div className="kz-speakers-top-bar">

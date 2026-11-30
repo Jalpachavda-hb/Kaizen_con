@@ -101,6 +101,15 @@ export default function Navbar() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isDrawerOpen]);
 
+  // Let the website tour open or close the mobile menu without leaving it open afterward
+  useEffect(() => {
+    const handleTourDrawer = (event) => {
+      setIsDrawerOpen(Boolean(event.detail?.open));
+    };
+    window.addEventListener('kz-tour-drawer', handleTourDrawer);
+    return () => window.removeEventListener('kz-tour-drawer', handleTourDrawer);
+  }, []);
+
   // Lock body scroll when mobile drawer is open
   useEffect(() => {
     if (isDrawerOpen) {
@@ -302,6 +311,17 @@ export default function Navbar() {
               </li>
             ))}
 
+            <li className="kaizen-nav-item">
+              <button
+                type="button"
+                className="kaizen-nav-link kaizen-nav-explore"
+                onClick={() => window.dispatchEvent(new Event('kz-tour-start'))}
+                aria-label="Explore KaizenCon"
+              >
+                Explore
+              </button>
+            </li>
+
             {/* Download Brochure Action Button (Placed right after Contact menu) */}
             <li className="kaizen-nav-item kaizen-nav-item-brochure">
               <button
@@ -311,6 +331,7 @@ export default function Navbar() {
                 className={`kaizen-nav-brochure-btn ${isDownloading ? 'is-loading' : ''}`}
                 aria-label="Download Conference Brochure"
                 title="Download KaizenCon 2027 Brochure"
+                data-tour="brochure"
               >
                 {isDownloading ? (
                   <>
@@ -421,6 +442,24 @@ export default function Navbar() {
               </li>
             ))}
 
+            <li className="kaizen-drawer-item">
+              <button
+                type="button"
+                className="kaizen-drawer-link kaizen-drawer-explore"
+                onClick={() => {
+                  setIsDrawerOpen(false);
+                  window.dispatchEvent(new Event('kz-tour-start'));
+                }}
+              >
+                <span>Explore KaizenCon</span>
+                <span className="kaizen-drawer-chevron">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                    <polyline points="9 18 15 12 9 6" />
+                  </svg>
+                </span>
+              </button>
+            </li>
+
             {/* Download Brochure in Mobile Drawer (Placed right after Contact menu) */}
             <li className="kaizen-drawer-item kaizen-drawer-brochure-item">
               <button
@@ -429,6 +468,7 @@ export default function Navbar() {
                 onClick={handleDownloadBrochure}
                 disabled={isDownloading}
                 aria-label="Download Conference Brochure"
+                data-tour="brochure-mobile"
               >
                 <span className="kaizen-drawer-brochure-left">
                   <span className="kaizen-drawer-brochure-icon">

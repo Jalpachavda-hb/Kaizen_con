@@ -212,6 +212,14 @@ export default function Footer() {
             >
               Terms of Use
             </a>
+            <span className="kz-footer-legal-sep" aria-hidden="true" />
+            <button
+              type="button"
+              className="kz-footer-legal-link kz-footer-tour-link"
+              onClick={() => window.dispatchEvent(new Event('kz-tour-start'))}
+            >
+              Website Tour
+            </button>
           </div>
         </div>
       </div>

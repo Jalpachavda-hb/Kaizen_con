@@ -84,9 +84,11 @@ export default function SpeakerCard({
           <h3 className="kz-faculty-name" title={name}>
             {name}
           </h3>
-          <p className="kz-faculty-role" title={role}>
-            {role}
-          </p>
+          {role ? (
+            <p className="kz-faculty-role" title={role}>
+              {role}
+            </p>
+          ) : null}
         </div>
       </div>
 

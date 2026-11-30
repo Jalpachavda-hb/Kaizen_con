@@ -36,7 +36,7 @@ export default function Hero() {
 
         {/* Main Hero Container */}
         <div className="kz-hero-container">
-          <div className="kz-hero-content">
+            <div className="kz-hero-content" data-tour="home">
             {/* 1. Top Pill Badge: KAIZENCON 2027 • 1-3 JANUARY • INTERNATIONAL CONFERENCE */}
             <div className="kz-hero-badge-wrapper">
               <div className="kz-hero-badge">

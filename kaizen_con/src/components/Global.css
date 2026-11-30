@@ -324,6 +324,49 @@
   width: 100%;
 }
 
+.kaizen-nav-item:has(.kaizen-nav-explore) {
+  display: flex;
+  align-items: center;
+}
+
+.kaizen-nav-link.kaizen-nav-explore {
+  background: #fdf0f6;
+  border: 1px solid rgba(216, 90, 154, 0.45);
+  color: #aa2d7b;
+  font-family: inherit;
+  font-weight: 700;
+  line-height: 1;
+  border-radius: 999px;
+  padding: 8px 14px;
+}
+
+.kaizen-nav-link.kaizen-nav-explore::after {
+  display: none;
+}
+
+.kaizen-nav-link.kaizen-nav-explore:hover {
+  background: #aa2d7b;
+  border-color: #aa2d7b;
+  color: #ffffff;
+}
+
+.kaizen-drawer-explore {
+  width: 100%;
+  border: 1px solid rgba(216, 90, 154, 0.4);
+  background: #fdf0f6;
+  color: #aa2d7b;
+  font-family: inherit;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+
+.kaizen-drawer-explore:hover {
+  background: #aa2d7b;
+  border-color: #aa2d7b;
+  color: #ffffff;
+}
+
 /* ====================================================
    DESKTOP DOWNLOAD BROCHURE BUTTON (Placed after Contact Us)
    ==================================================== */

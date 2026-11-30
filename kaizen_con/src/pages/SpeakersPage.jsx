@@ -1,5 +1,4 @@
 import { useState, useEffect, useCallback } from 'react';
-import { Link } from 'react-router-dom';
 import SpeakerCard from '../components/Home/SpeakerCard';
 import FacultyDetailModal from '../components/Home/FacultyDetailModal';
 import { getSpeakers, getSchedules, getImageUrl } from '../Apipath';
@@ -62,7 +61,9 @@ export default function SpeakersPage() {
             .toUpperCase() ||
           'FC';
 
-        const role = item.designation || 'Faculty Specialist';
+        const city = typeof item.city === 'string' ? item.city.trim() : '';
+        const country = typeof item.country === 'string' ? item.country.trim() : '';
+        const location = city || country;
         const institution = item.institution || item.institute || '';
         const speciality = item.speciality || '';
         const bio = item.bio || item.description || '';
@@ -92,8 +93,8 @@ export default function SpeakersPage() {
           name: fullName,
           firstName,
           lastName,
-          role,
-          designation: role,
+          role: location,
+          designation: location,
           institute: institution,
           institution,
           speciality,
@@ -263,26 +264,6 @@ export default function SpeakersPage() {
               ))
             )}
           </div>
-
-          {/* Cross-page Navigation Banner */}
-          <section className="kz-spk-bottom-cta-banner" aria-label="Connect with faculty and secretariat">
-            <div className="kz-spk-cta-content">
-              <span className="kz-spk-cta-badge">ACADEMIC &amp; CLINICAL COLLABORATION</span>
-              <h3 className="kz-spk-cta-title">Want to engage with our global faculty?</h3>
-              <p className="kz-spk-cta-desc">
-                Submit session queries, propose panel discussions, or connect with our faculty relations team directly.
-              </p>
-              <div className="kz-spk-cta-actions">
-                <Link to="/contact" className="kz-spk-cta-primary-btn">
-                  <span>Contact Faculty Desk</span>
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                    <line x1="5" y1="12" x2="19" y2="12" />
-                    <polyline points="12 5 19 12 12 19" />
-                  </svg>
-                </Link>
-              </div>
-            </div>
-          </section>
         </div>
       </section>
 

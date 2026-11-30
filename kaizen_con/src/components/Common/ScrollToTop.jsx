@@ -5,6 +5,8 @@ export default function ScrollToTop() {
   const { pathname, hash } = useLocation();
 
   useEffect(() => {
+    if (window.__kzTourHoldScroll || document.body.dataset.kzTour === 'on') return undefined;
+
     if (hash) {
       // Delay slightly to ensure DOM element exists if switching pages
       const timer = setTimeout(() => {

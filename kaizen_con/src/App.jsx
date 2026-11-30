@@ -3,6 +3,7 @@ import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import Navbar from './components/Home/Navbar';
 import Footer from './components/Home/Footer';
 import FloatingChatbot from './components/Home/FloatingChatbot';
+import WebsiteTour from './components/Tour/WebsiteTour';
 import ScrollToTop from './components/Common/ScrollToTop';
 import HomePage from './pages/HomePage';
 import ContactPage from './pages/ContactPage';
@@ -52,6 +53,9 @@ function App() {
 
         {/* Persistent Floating AI Chatbot Icon (Visible on all pages) */}
         <FloatingChatbot />
+
+        {/* Optional first-visit tour. Restart from the hero or footer. */}
+        <WebsiteTour />
       </div>
     </BrowserRouter>
   );

@@ -1308,20 +1308,11 @@ export default function DelegatesPage() {
                   <div>
                     <label className={labelClass}>Category</label>
                     <input
-                      list="delegate-categories"
                       value={form.reg_category}
                       onChange={(e) => setField("reg_category", e.target.value)}
                       className={fieldClass}
                       placeholder="DELEGATE"
                     />
-                    <datalist id="delegate-categories">
-                      <option value="DELEGATE" />
-                      <option value="FACULTY" />
-                      <option value="ORGANIZING COMMITTEE" />
-                      {availableCategories.map((cat) => (
-                        <option key={cat} value={cat} />
-                      ))}
-                    </datalist>
                   </div>
                 </div>
 

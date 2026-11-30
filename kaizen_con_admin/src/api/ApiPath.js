@@ -2724,7 +2724,7 @@ export const getLiveSessions = async () => {
 /**
  * Create Live Session API
  * Endpoint: POST /api/sessions
- * @param {Object} sessionData - { title, speaker_name, category?, venue?, start_time?, end_time? }
+ * @param {Object} sessionData - { title, speaker_name: string[], category?, venue?, start_time?, end_time? }
  * @returns {Promise<any>}
  */
 export const createLiveSession = async (sessionData) => {
@@ -2806,6 +2806,43 @@ export const endLiveSession = async (sessionId) => {
     return data;
   } catch (error) {
     console.error('Error in endLiveSession API:', error);
+    throw error;
+  }
+};
+
+/**
+ * Delete a live session
+ * Endpoint: DELETE /api/sessions/{session_id}
+ * @param {string} sessionId
+ * @returns {Promise<any>}
+ */
+export const deleteLiveSession = async (sessionId) => {
+  try {
+    if (sessionId === undefined || sessionId === null || String(sessionId).trim() === '') {
+      throw new Error('Session ID is required to delete a session');
+    }
+    const response = await fetch(`${API_ENDPOINTS.SESSIONS}/${encodeURIComponent(sessionId)}`, {
+      method: 'DELETE',
+      headers: { Accept: 'application/json' },
+    });
+
+    const data = await response.json().catch(() => null);
+
+    if (!response.ok) {
+      let errorMsg = `Request failed with status ${response.status}`;
+      if (typeof data?.detail === 'string') {
+        errorMsg = data.detail;
+      } else if (Array.isArray(data?.detail) && data.detail.length > 0) {
+        errorMsg = data.detail.map((item) => item?.msg || 'Invalid value').join('; ');
+      } else if (data?.message) {
+        errorMsg = data.message;
+      }
+      throw new Error(errorMsg);
+    }
+
+    return data;
+  } catch (error) {
+    console.error('Error in deleteLiveSession API:', error);
     throw error;
   }
 };
@@ -3293,6 +3330,7 @@ export default {
   createLiveSession,
   startLiveSession,
   endLiveSession,
+  deleteLiveSession,
   formatFileSize,
   extractFilenameFromDisposition,
   uploadBrochure,

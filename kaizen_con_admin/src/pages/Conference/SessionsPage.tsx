@@ -8,15 +8,17 @@ import {
   createLiveSession,
   startLiveSession,
   endLiveSession,
+  deleteLiveSession,
   getSpeakers,
 } from "../../api/ApiPath";
+import { TimePicker } from "../../components/common/TimePicker";
 import { useToast } from "../../context/ToastContext";
 import Swal from "sweetalert2";
 
 export interface LiveSession {
   id: string;
   title: string;
-  speaker_name: string;
+  speaker_name: string | string[];
   venue?: string | null;
   start_time?: string | null;
   end_time?: string | null;
@@ -29,10 +31,148 @@ export interface LiveSession {
 
 export interface SpeakerOption {
   id: number;
+  salutation?: string | null;
   first_name: string;
   last_name: string;
   speciality?: string;
   designation?: string;
+}
+
+function formatSpeakerName(sp: SpeakerOption): string {
+  const name = `${sp.first_name || ""} ${sp.last_name || ""}`.trim();
+  const salutation = (sp.salutation || "Dr.").trim();
+  if (!name) return `Speaker #${sp.id}`;
+  if (name.toLowerCase().startsWith(salutation.toLowerCase())) return name;
+  return `${salutation} ${name}`;
+}
+
+function speakerLabel(value: string | string[] | null | undefined): string {
+  if (Array.isArray(value)) {
+    const names = value.map((name) => String(name).trim()).filter(Boolean);
+    return names.length > 0 ? names.join(", ") : "Unassigned";
+  }
+  if (typeof value === "string" && value.trim()) return value.trim();
+  return "Unassigned";
+}
+
+function SpeakerMultiSelect({
+  speakers,
+  selected,
+  onChange,
+}: {
+  speakers: SpeakerOption[];
+  selected: string[];
+  onChange: (names: string[]) => void;
+}) {
+  const [open, setOpen] = React.useState(false);
+  const [query, setQuery] = React.useState("");
+  const wrapRef = React.useRef<HTMLDivElement>(null);
+
+  React.useEffect(() => {
+    const onDoc = (event: MouseEvent) => {
+      if (wrapRef.current && !wrapRef.current.contains(event.target as Node)) setOpen(false);
+    };
+    document.addEventListener("mousedown", onDoc);
+    return () => document.removeEventListener("mousedown", onDoc);
+  }, []);
+
+  const filtered = speakers.filter((sp) => {
+    const label = formatSpeakerName(sp).toLowerCase();
+    const q = query.trim().toLowerCase();
+    if (!q) return true;
+    return label.includes(q) || (sp.speciality || "").toLowerCase().includes(q);
+  });
+
+  const toggle = (name: string) => {
+    if (selected.includes(name)) onChange(selected.filter((item) => item !== name));
+    else onChange([...selected, name]);
+  };
+
+  const addCustom = () => {
+    const name = query.trim();
+    if (name.length < 2 || selected.includes(name)) return;
+    onChange([...selected, name]);
+    setQuery("");
+  };
+
+  return (
+    <div ref={wrapRef} className="relative">
+      {selected.length > 0 && (
+        <div className="flex flex-wrap gap-1.5 mb-2">
+          {selected.map((name) => (
+            <span
+              key={name}
+              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#faedf5] text-[#AA2D7B] border border-[#AA2D7B]/20"
+            >
+              {name}
+              <button
+                type="button"
+                onClick={() => onChange(selected.filter((item) => item !== name))}
+                className="text-[#AA2D7B]/70 hover:text-[#AA2D7B] cursor-pointer"
+                aria-label={`Remove ${name}`}
+              >
+                ×
+              </button>
+            </span>
+          ))}
+        </div>
+      )}
+      <input
+        type="text"
+        value={query}
+        onChange={(e) => {
+          setQuery(e.target.value);
+          setOpen(true);
+        }}
+        onFocus={() => setOpen(true)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            addCustom();
+          }
+        }}
+        placeholder={speakers.length > 0 ? "Search faculty or type a speaker name" : "Type a speaker name and press Enter"}
+        className="w-full px-3 py-2 text-xs border border-gray-200 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-[#AA2D7B]"
+      />
+      {open && (
+        <div className="mt-1 w-full max-h-48 overflow-y-auto rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 shadow-lg">
+          {filtered.map((sp) => {
+            const name = formatSpeakerName(sp);
+            const checked = selected.includes(name);
+            return (
+              <label
+                key={sp.id}
+                className="flex items-center gap-2 px-3 py-2 text-xs text-gray-800 dark:text-gray-100 hover:bg-[#faedf5]/60 dark:hover:bg-gray-800 cursor-pointer"
+              >
+                <input
+                  type="checkbox"
+                  checked={checked}
+                  onChange={() => toggle(name)}
+                  className="accent-[#AA2D7B]"
+                />
+                <span className="min-w-0">
+                  <span className="font-semibold">{name}</span>
+                  {sp.speciality ? <span className="text-gray-400"> · {sp.speciality}</span> : null}
+                </span>
+              </label>
+            );
+          })}
+          {query.trim().length >= 2 && !selected.includes(query.trim()) && !filtered.some((sp) => formatSpeakerName(sp).toLowerCase() === query.trim().toLowerCase()) && (
+            <button
+              type="button"
+              onClick={addCustom}
+              className="w-full text-left px-3 py-2 text-xs font-semibold text-[#AA2D7B] hover:bg-[#faedf5]/60 cursor-pointer"
+            >
+              Add “{query.trim()}”
+            </button>
+          )}
+          {filtered.length === 0 && query.trim().length < 2 && (
+            <div className="px-3 py-2 text-xs text-gray-400">No faculty match.</div>
+          )}
+        </div>
+      )}
+    </div>
+  );
 }
 
 export default function SessionsPage() {
@@ -57,7 +197,7 @@ export default function SessionsPage() {
 
   // Form Fields
   const [title, setTitle] = useState("");
-  const [speakerName, setSpeakerName] = useState("");
+  const [speakerNames, setSpeakerNames] = useState<string[]>([]);
   const [category, setCategory] = useState("");
   const [venue, setVenue] = useState("");
   const [startTime, setStartTime] = useState("");
@@ -116,7 +256,7 @@ export default function SessionsPage() {
   // Open Create Session Modal
   const handleOpenAddModal = () => {
     setTitle("");
-    setSpeakerName("");
+    setSpeakerNames([]);
     setCategory("");
     setVenue("");
     setStartTime("");
@@ -131,14 +271,14 @@ export default function SessionsPage() {
     setFormError(null);
 
     const titleTrimmed = title.trim();
-    const speakerTrimmed = speakerName.trim();
+    const speakersSelected = speakerNames.map((name) => name.trim()).filter((name) => name.length >= 2);
 
     if (!titleTrimmed || titleTrimmed.length < 3) {
       setFormError("Session title is required (minimum 3 characters).");
       return;
     }
-    if (!speakerTrimmed || speakerTrimmed.length < 2) {
-      setFormError("Speaker name is required (minimum 2 characters).");
+    if (speakersSelected.length === 0) {
+      setFormError("Select at least one speaker.");
       return;
     }
 
@@ -146,7 +286,7 @@ export default function SessionsPage() {
     try {
       const payload: any = {
         title: titleTrimmed,
-        speaker_name: speakerTrimmed,
+        speaker_name: speakersSelected,
       };
 
       if (category.trim()) payload.category = category.trim();
@@ -264,6 +404,43 @@ export default function SessionsPage() {
     }
   };
 
+  const handleDeleteSession = async (session: LiveSession) => {
+    const result = await Swal.fire({
+      title: "Delete session?",
+      html: `Delete <strong>"${session.title || "this session"}"</strong>? This cannot be undone.`,
+      icon: "warning",
+      showCancelButton: true,
+      confirmButtonColor: "#DC2626",
+      cancelButtonColor: "#6B7280",
+      confirmButtonText: "Yes, delete",
+      cancelButtonText: "Cancel",
+      reverseButtons: true,
+      focusCancel: true,
+      customClass: {
+        popup: "rounded-2xl dark:bg-gray-900 dark:text-white",
+        title: "text-gray-900 dark:text-white font-bold text-base",
+      },
+    });
+
+    if (!result.isConfirmed) return;
+
+    try {
+      setActionLoadingId(session.id);
+      await deleteLiveSession(session.id);
+      setSessions((prev) => prev.filter((item) => item.id !== session.id));
+      if (selectedSession?.id === session.id) {
+        setSelectedSession(null);
+        setIsDetailsModalOpen(false);
+      }
+      success(`Session "${session.title}" deleted.`);
+    } catch (err: any) {
+      console.error("Error deleting session:", err);
+      toastError(err?.message || "Could not delete session.");
+    } finally {
+      setActionLoadingId(null);
+    }
+  };
+
   // Copy Join Code to clipboard
   const handleCopyJoinCode = (code: string, id: string, e?: React.MouseEvent) => {
     if (e) e.stopPropagation();
@@ -316,7 +493,7 @@ export default function SessionsPage() {
       const matchesSearch =
         !term ||
         (s.title && s.title.toLowerCase().includes(term)) ||
-        (s.speaker_name && s.speaker_name.toLowerCase().includes(term)) ||
+        speakerLabel(s.speaker_name).toLowerCase().includes(term) ||
         (s.join_code && s.join_code.toLowerCase().includes(term)) ||
         (s.category && s.category.toLowerCase().includes(term)) ||
         (s.venue && s.venue.toLowerCase().includes(term)) ||
@@ -557,11 +734,11 @@ export default function SessionsPage() {
                         <td className="px-4 py-3.5 whitespace-nowrap">
                           <div className="flex items-center gap-2">
                             <div className="w-7 h-7 rounded-full bg-gradient-to-br from-[#AA2D7B]/20 to-[#4A154B]/20 text-[#AA2D7B] flex items-center justify-center font-bold text-xs">
-                              {session.speaker_name ? session.speaker_name.charAt(0).toUpperCase() : "S"}
+                              {speakerLabel(session.speaker_name).charAt(0).toUpperCase()}
                             </div>
                             <div>
                               <div className="font-medium text-gray-800 dark:text-gray-200">
-                                {session.speaker_name || "Unassigned"}
+                                {speakerLabel(session.speaker_name)}
                               </div>
                             </div>
                           </div>
@@ -673,6 +850,25 @@ export default function SessionsPage() {
                                 <path strokeLinecap="round" strokeLinejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
                               </svg>
                             </button>
+
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteSession(session)}
+                              disabled={actionLoadingId === session.id}
+                              className="p-1.5 text-xs font-semibold text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 dark:hover:bg-rose-900/50 rounded-lg border border-rose-200 dark:border-rose-800 transition-colors disabled:opacity-50 cursor-pointer inline-flex items-center justify-center"
+                              data-tooltip="Delete Session"
+                            >
+                              {actionLoadingId === session.id ? (
+                                <svg className="w-3.5 h-3.5 animate-spin" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                                  <circle cx="12" cy="12" r="10" strokeOpacity="0.25" />
+                                  <path d="M12 2a10 10 0 0 1 10 10" />
+                                </svg>
+                              ) : (
+                                <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                                  <path strokeLinecap="round" strokeLinejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                </svg>
+                              )}
+                            </button>
                           </div>
                         </td>
                       </tr>
@@ -706,8 +902,8 @@ export default function SessionsPage() {
       {/* ========================================================================= */}
       {isModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-          <div className="w-full max-w-lg rounded-2xl bg-white dark:bg-gray-900 shadow-2xl border border-gray-200 dark:border-gray-800 overflow-hidden transform transition-all animate-fadeIn">
-            <div className="px-6 py-4 border-b border-gray-200 dark:border-gray-800 flex items-center justify-between">
+          <div className="w-full max-w-lg max-h-[90vh] flex flex-col rounded-2xl bg-white dark:bg-gray-900 shadow-2xl border border-gray-200 dark:border-gray-800 overflow-hidden transform transition-all animate-fadeIn">
+            <div className="px-6 py-4 border-b border-gray-200 dark:border-gray-800 flex items-center justify-between shrink-0">
               <div>
                 <h3 className="text-base font-bold text-gray-900 dark:text-white">Create New Session</h3>
                 <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
@@ -725,7 +921,7 @@ export default function SessionsPage() {
               </button>
             </div>
 
-            <form onSubmit={handleCreateSessionSubmit} className="p-6 space-y-4">
+            <form onSubmit={handleCreateSessionSubmit} className="p-6 space-y-4 overflow-y-auto">
               {formError && (
                 <div className="p-3 text-xs rounded-lg bg-rose-50 text-rose-800 dark:bg-rose-950/40 dark:text-rose-300 border border-rose-200 dark:border-rose-900">
                   {formError}
@@ -747,42 +943,12 @@ export default function SessionsPage() {
                 />
               </div>
 
-              {/* Speaker Name Field (with auto-suggest from faculty) */}
               <div>
-                <div className="flex items-center justify-between mb-1">
-                  <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300">
-                    Speaker Name <span className="text-rose-500">*</span>
-                  </label>
-                  {speakers.length > 0 && (
-                    <span className="text-[10px] text-gray-400">or pick from faculty</span>
-                  )}
-                </div>
-                <div className="space-y-1.5">
-                  <input
-                    type="text"
-                    value={speakerName}
-                    onChange={(e) => setSpeakerName(e.target.value)}
-                    placeholder="e.g. Dr. Nirva Padaliya"
-                    required
-                    className="w-full px-3 py-2 text-xs border border-gray-200 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-[#AA2D7B]"
-                  />
-                  {speakers.length > 0 && (
-                    <select
-                      onChange={(e) => {
-                        if (e.target.value) setSpeakerName(e.target.value);
-                      }}
-                      value=""
-                      className="w-full px-2.5 py-1.5 text-xs text-gray-600 dark:text-gray-300 bg-gray-50 dark:bg-gray-800/60 border border-gray-200 dark:border-gray-700 rounded-lg"
-                    >
-                      <option value="">Quick select from registered Faculty...</option>
-                      {speakers.map((sp) => (
-                        <option key={sp.id} value={`Dr. ${sp.first_name} ${sp.last_name}`}>
-                          Dr. {sp.first_name} {sp.last_name} {sp.speciality ? `(${sp.speciality})` : ""}
-                        </option>
-                      ))}
-                    </select>
-                  )}
-                </div>
+                <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
+                  Speakers <span className="text-rose-500">*</span>
+                </label>
+                <SpeakerMultiSelect speakers={speakers} selected={speakerNames} onChange={setSpeakerNames} />
+                <p className="mt-1 text-[10px] text-gray-400">Select more than one faculty member, or type a name and press Enter.</p>
               </div>
 
               {/* Category & Venue (Optional) */}
@@ -813,29 +979,18 @@ export default function SessionsPage() {
                 </div>
               </div>
 
-              {/* Timing (Optional) */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">
                     Start Time
                   </label>
-                  <input
-                    type="time"
-                    value={startTime}
-                    onChange={(e) => setStartTime(e.target.value)}
-                    className="w-full px-3 py-2 text-xs border border-gray-200 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-[#AA2D7B]"
-                  />
+                  <TimePicker value={startTime} onChange={setStartTime} placeholder="Select start time" enableSeconds={false} />
                 </div>
                 <div>
                   <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">
                     End Time
                   </label>
-                  <input
-                    type="time"
-                    value={endTime}
-                    onChange={(e) => setEndTime(e.target.value)}
-                    className="w-full px-3 py-2 text-xs border border-gray-200 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-[#AA2D7B]"
-                  />
+                  <TimePicker value={endTime} onChange={setEndTime} placeholder="Select end time" enableSeconds={false} />
                 </div>
               </div>
 
@@ -937,7 +1092,7 @@ export default function SessionsPage() {
                 <div className="p-3 rounded-lg bg-gray-50 dark:bg-gray-800/50 border border-gray-100 dark:border-gray-800">
                   <div className="text-gray-400 text-[10px] uppercase font-medium">Speaker</div>
                   <div className="mt-1 font-semibold text-gray-900 dark:text-white truncate">
-                    {selectedSession.speaker_name || "Unassigned"}
+                    {speakerLabel(selectedSession.speaker_name)}
                   </div>
                 </div>
 
@@ -1005,6 +1160,15 @@ export default function SessionsPage() {
                       End Session
                     </button>
                   )}
+
+                  <button
+                    type="button"
+                    onClick={() => handleDeleteSession(selectedSession)}
+                    disabled={actionLoadingId === selectedSession.id}
+                    className="px-3 py-1.5 text-xs font-semibold rounded-lg border border-rose-200 text-rose-700 hover:bg-rose-50 dark:border-rose-800 dark:text-rose-300 dark:hover:bg-rose-950/40 transition-colors cursor-pointer disabled:opacity-50"
+                  >
+                    Delete
+                  </button>
 
                   <button
                     type="button"

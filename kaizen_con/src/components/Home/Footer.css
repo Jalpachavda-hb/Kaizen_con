@@ -362,6 +362,14 @@
   text-decoration: underline;
 }
 
+.kz-footer-tour-link {
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  font-family: inherit;
+}
+
 .kz-footer-disclaimer-text {
   font-size: 0.76rem;
   color: #94a3b8;

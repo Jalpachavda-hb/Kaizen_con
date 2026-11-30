@@ -31,6 +31,208 @@ import {
 } from 'react-icons/lu';
 import './ProgrammePage.css';
 
+function decodeHtml(text) {
+  return text
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&amp;/gi, '&')
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;|&apos;/gi, "'");
+}
+
+const TALK_START = /(?:^|\s)(?=(?:Lap|Robot|Open|Panel|POEM|Talk|ThoracoLap)\b)/;
+const SPEAKER_STOP = new Set(['Lap', 'Robot', 'Open', 'Panel', 'POEM', 'Talk', 'ThoracoLap', 'MIS', 'AI']);
+const TIME_LINE = /^(\d{1,2}:\d{2}\s*(?:AM|PM)?\s*[-–—]+\s*\d{1,2}:\d{2}\s*(?:AM|PM)?)\s+([\s\S]+)$/i;
+
+function overviewPlain(raw) {
+  if (!raw || typeof raw !== 'string') return '';
+  return decodeHtml(raw)
+    .replace(/<\s*br\s*\/?\s*>/gi, '\n')
+    .replace(/<\/\s*(?:p|div|li|tr|h[1-6])\s*>/gi, '\n')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/[ \t]+\n/g, '\n')
+    .replace(/\n[ \t]+/g, '\n')
+    .replace(/[ \t]{2,}/g, ' ')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+}
+
+function findSpeakers(text) {
+  const found = [];
+  const marker = /(?:Dr|Prof|Professor)\.?\s+/gi;
+  let match = marker.exec(text);
+  while (match) {
+    let index = match.index + match[0].length;
+    const nameParts = [];
+    while (nameParts.length < 4) {
+      const word = text.slice(index).match(/^([A-Z][A-Za-z.'’-]*\.?)/);
+      if (!word) break;
+      const bare = word[1].replace(/\.+$/, '');
+      if (SPEAKER_STOP.has(bare)) break;
+      nameParts.push(word[1]);
+      index += word[1].length;
+      const gap = text.slice(index).match(/^\s+/);
+      if (!gap) break;
+      const next = text.slice(index + gap[0].length).match(/^([A-Z][A-Za-z.'’-]*\.?)/);
+      if (!next) break;
+      const nextBare = next[1].replace(/\.+$/, '');
+      if (SPEAKER_STOP.has(nextBare)) break;
+      if (nameParts.length >= 2 && /^[A-Z]{3,}$/.test(nextBare)) break;
+      index += gap[0].length;
+    }
+    if (nameParts.length) {
+      found.push({
+        start: match.index,
+        end: index,
+        text: `${match[0]}${nameParts.join(' ')}`.replace(/\s+/g, ' ').trim(),
+      });
+      marker.lastIndex = index;
+    }
+    match = marker.exec(text);
+  }
+  return found;
+}
+
+function splitBySpeakers(text) {
+  const speakers = findSpeakers(text);
+  if (!speakers.length) return { parts: [text], speakers: [] };
+  const parts = [];
+  let cursor = 0;
+  speakers.forEach((speaker) => {
+    parts.push(text.slice(cursor, speaker.start));
+    cursor = speaker.end;
+  });
+  parts.push(text.slice(cursor));
+  return { parts, speakers: speakers.map((speaker) => speaker.text) };
+}
+
+function cleanTopic(text) {
+  return text
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/\s*[–—-]\s*$/, '')
+    .replace(/^(?:Talk)\s+/i, '')
+    .trim();
+}
+
+function parseNumberedOverview(plain) {
+  const blocks = plain.split(/\n(?=\d+\.\s)/).map((block) => block.trim()).filter(Boolean);
+  if (!blocks.length || !blocks.every((block) => /^\d+\.\s/.test(block))) return null;
+
+  return blocks.map((block) => {
+    const flat = block.replace(/\s+/g, ' ').trim();
+    const numbered = flat.match(/^(\d+)\.\s+([\s\S]+)$/);
+    if (!numbered) return null;
+    const { parts, speakers } = splitBySpeakers(numbered[2]);
+    if (!speakers.length) {
+      return { heading: flat, items: [] };
+    }
+
+    const lead = (parts[0] || '').trim();
+    const talkAt = lead.search(TALK_START);
+    let heading = '';
+    const items = [];
+
+    if (talkAt > 0) {
+      heading = lead.slice(0, talkAt).trim();
+      const topic = cleanTopic(lead.slice(talkAt));
+      items.push({ topic, speaker: speakers[0] });
+    } else {
+      heading = cleanTopic(lead);
+      items.push({ topic: '', speaker: speakers[0] });
+    }
+
+    for (let i = 1; i < speakers.length; i += 1) {
+      items.push({ topic: cleanTopic(parts[i] || ''), speaker: speakers[i] });
+    }
+    const tail = cleanTopic(parts[speakers.length] || '');
+    if (tail) items.push({ topic: tail, speaker: '' });
+
+    return {
+      heading: `${numbered[1]}. ${heading}`.trim(),
+      items: items.filter((item) => item.topic || item.speaker),
+    };
+  }).filter(Boolean);
+}
+
+function parseTimedOverview(plain) {
+  const lines = plain.split('\n').map((line) => line.trim()).filter(Boolean);
+  if (!lines.some((line) => TIME_LINE.test(line))) return null;
+
+  const items = [];
+  let current = null;
+  lines.forEach((line) => {
+    const timed = line.match(TIME_LINE);
+    if (timed) {
+      if (current) items.push(current);
+      const { parts, speakers } = splitBySpeakers(timed[2]);
+      current = {
+        time: timed[1].replace(/\s+/g, ' '),
+        topic: cleanTopic(parts[0] || ''),
+        speaker: speakers[0] || '',
+      };
+      const rest = cleanTopic([parts.slice(1).join(' '), speakers.slice(1).join(', ')].filter(Boolean).join(' '));
+      if (rest) current.topic = `${current.topic} ${rest}`.trim();
+      return;
+    }
+    if (!current) return;
+    const { parts, speakers } = splitBySpeakers(line);
+    if (parts[0]?.trim()) current.topic = `${current.topic} ${cleanTopic(parts[0])}`.trim();
+    if (!current.speaker && speakers[0]) current.speaker = speakers[0];
+    else if (speakers.length) current.topic = `${current.topic} ${speakers.join(', ')}`.trim();
+  });
+  if (current) items.push(current);
+  return items;
+}
+
+function SessionOverview({ html }) {
+  const plain = overviewPlain(html);
+  if (!plain) return <p className="kz-modal-desc-text">No overview available.</p>;
+
+  const sections = parseNumberedOverview(plain);
+  if (sections) {
+    return (
+      <div className="kz-modal-outline">
+        {sections.map((section) => (
+          <section key={section.heading} className="kz-modal-outline-section">
+            <h4 className="kz-modal-outline-heading">{section.heading}</h4>
+            {section.items.length > 0 && (
+              <ul className="kz-modal-outline-list">
+                {section.items.map((item, index) => (
+                  <li key={`${section.heading}-${index}`}>
+                    {item.topic ? <span className="kz-modal-outline-topic">{item.topic}</span> : null}
+                    {item.speaker ? <span className="kz-modal-outline-speaker">{item.speaker}</span> : null}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        ))}
+      </div>
+    );
+  }
+
+  const timed = parseTimedOverview(plain);
+  if (timed) {
+    return (
+      <ul className="kz-modal-agenda">
+        {timed.map((item, index) => (
+          <li key={`${item.time}-${index}`} className="kz-modal-agenda-item">
+            <span className="kz-modal-agenda-time">{item.time}</span>
+            {item.topic ? <span className="kz-modal-agenda-text">{item.topic}</span> : null}
+            {item.speaker ? <span className="kz-modal-outline-speaker">{item.speaker}</span> : null}
+          </li>
+        ))}
+      </ul>
+    );
+  }
+
+  return plain.split(/\n{2,}|\n/).filter(Boolean).map((paragraph, index) => (
+    <p key={index} className="kz-modal-desc-text">{paragraph}</p>
+  ));
+}
+
 // Helper function to render React Icons dynamically
 const renderReactIcon = (iconName, size = 20) => {
   switch (iconName) {
@@ -727,7 +929,7 @@ export default function ProgrammePage() {
   }, [activeGlanceDays, searchQuery, selectedTrack, selectedTopic]);
 
   return (
-    <div className="kz-programme-page-wrapper">
+    <div className="kz-programme-page-wrapper" data-tour="programme-page">
       
       <section className="kz-programme-hero-section" aria-label="Programme Overview">
         <div className="kz-programme-hero-container">
@@ -1205,7 +1407,7 @@ export default function ProgrammePage() {
 
               <div className="kz-modal-section">
                 <h4 className="kz-modal-section-heading">Overview</h4>
-                <p className="kz-modal-desc-text">{selectedSession.desc || selectedSession.description}</p>
+                <SessionOverview html={selectedSession.desc || selectedSession.description} />
               </div>
 
               <div className="kz-modal-section">
