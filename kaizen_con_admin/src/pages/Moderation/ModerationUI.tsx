@@ -398,7 +398,10 @@ export const RecordDetailsModal: React.FC<{
 // ---------------------------------------------------------------------------
 // Admin key gate (key held in memory only — see services/moderationAdminKey.ts)
 // ---------------------------------------------------------------------------
-export const AdminKeyGate: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+export const AdminKeyGate: React.FC<{ children: React.ReactNode; description?: string }> = ({
+  children,
+  description = "Reports and content blocks are protected by the X-Admin-Key header.",
+}) => {
   const hasKey = useHasModerationAdminKey();
   const [value, setValue] = useState("");
   const [show, setShow] = useState(false);
@@ -425,7 +428,7 @@ export const AdminKeyGate: React.FC<{ children: React.ReactNode }> = ({ children
         </div>
         <div>
           <h2 className="text-sm font-bold text-gray-900 dark:text-white">Moderation admin key required</h2>
-          <p className="text-[11px] text-gray-500">Reports and content blocks are protected by the X-Admin-Key header.</p>
+          <p className="text-[11px] text-gray-500">{description}</p>
         </div>
       </div>
       <label htmlFor="moderation-admin-key" className="block text-[11px] font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wider mb-1.5">

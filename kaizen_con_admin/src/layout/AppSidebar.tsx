@@ -19,6 +19,7 @@ import {
   NotificationBellIcon,
   ModerationIcon,
   BlockedContentIcon,
+  BlockedUserIcon,
 } from "../icons/conferenceIcons";
 
 import logoUrl from "../assets/images/logokaizecon.png";
@@ -76,6 +77,12 @@ const conferenceNavSections: NavSection[] = [
         path: "/delegates",
         aliases: ["/conference/delegates"],
         icon: <DelegatesIcon className="w-5 h-5" />,
+      },
+      {
+        name: "Ban / Unban",
+        path: "/delegate-bans",
+        aliases: ["/conference/delegate-bans"],
+        icon: <BlockedUserIcon className="w-5 h-5" />,
       },
     ],
   },
@@ -152,9 +159,9 @@ const conferenceNavSections: NavSection[] = [
     title: "Website & Portal",
     items: [
       {
-        name: "Website Settings",
-        path: "/website-settings",
-        aliases: ["/settings/website", "/website"],
+        name: "Brochure Settings",
+        path: "/brochure-settings",
+        aliases: ["/settings/brochure", "/brochure"],
         icon: <WebsiteSettingsIcon className="w-5 h-5" />,
       },
       {

@@ -22,6 +22,7 @@ import SessionsPage from "./pages/Conference/SessionsPage";
 import SessionFeedbackPage from "./pages/Conference/SessionFeedbackPage";
 import TopicsPage from "./pages/Conference/TopicsPage";
 import DelegatesPage from "./pages/Conference/DelegatesPage";
+import DelegateBansPage from "./pages/Conference/DelegateBansPage";
 import UsersPage from "./pages/System/UsersPage";
 import GroupsPage from "./pages/System/GroupsPage";
 import SendToEmailPage from "./pages/AgentSettings/SendToEmailPage";
@@ -72,6 +73,8 @@ export default function App() {
 
               <Route path="/delegates" element={<DelegatesPage />} />
               <Route path="/conference/delegates" element={<DelegatesPage />} />
+              <Route path="/delegate-bans" element={<DelegateBansPage />} />
+              <Route path="/conference/delegate-bans" element={<DelegateBansPage />} />
 
               {/* Agent Settings */}
               <Route path="/send-to-email" element={<SendToEmailPage />} />
@@ -119,10 +122,10 @@ export default function App() {
               {/* Profile */}
               <Route path="/profile" element={<UserProfiles />} />
 
-              {/* Website Settings */}
-              <Route path="/website-settings" element={<WebsiteSettingsPage />} />
-              <Route path="/settings/website" element={<WebsiteSettingsPage />} />
-              <Route path="/website" element={<WebsiteSettingsPage />} />
+              {/* Brochure Settings */}
+              <Route path="/brochure-settings" element={<WebsiteSettingsPage />} />
+              <Route path="/settings/brochure" element={<WebsiteSettingsPage />} />
+              <Route path="/brochure" element={<WebsiteSettingsPage />} />
 
               {/* Push Notifications */}
               <Route path="/notifications" element={<NotificationsPage />} />

@@ -8,6 +8,7 @@
  *   GET  /api/admin/blocks                        Bearer + X-Admin-Key
  *   POST /api/admin/blocks/{block_id}/approve    Bearer + X-Admin-Key
  *   POST /api/admin/blocks/{block_id}/reject     Bearer + X-Admin-Key
+ *   GET  /api/admin/delegates/bans               Bearer + X-Admin-Key
  *   POST /api/admin/delegates/{delegate_id}/ban  Bearer + X-Admin-Key
  *   POST /api/admin/delegates/{delegate_id}/unban Bearer + X-Admin-Key
  *
@@ -54,6 +55,8 @@ export class ModerationApiError extends Error {
 export const ADMIN_NOTE_MAX = 2000; // AdminReportDecision / AdminReportReject maxLength
 export const BAN_REASON_MAX = 1000;
 export const MODERATION_LIMIT_MAX = 100;
+/** GET /api/admin/delegates/bans allows limit 1–500. */
+export const DELEGATE_BANS_LIMIT_MAX = 500;
 /** Reports are always listed for this context (Q&A). */
 export const REPORTS_CONTEXT: ModerationContext = "qa";
 
@@ -334,6 +337,30 @@ export const rejectBlock = async (
   return { code: data.code ?? 200, message: data.message || "Block rejected.", results: normaliseResults(data.results) };
 };
 
+/**
+ * Admin List Delegate Bans — GET /api/admin/delegates/bans
+ * Omit `isBanned` for both banned and active. `true` = banned only, `false` = active only.
+ * Sends `X-Admin-Key` from the env key (`VITE_MODERATION_ADMIN_KEY`) or a key entered in this tab.
+ */
+export const getDelegateBans = (params: {
+  isBanned?: boolean | null;
+  offset?: number;
+  limit?: number;
+}): Promise<ModerationListResult> => {
+  const limit = Math.min(
+    DELEGATE_BANS_LIMIT_MAX,
+    Math.max(1, Math.floor(Number(params.limit) || 50))
+  );
+  const q = new URLSearchParams({
+    offset: String(clampOffset(params.offset)),
+    limit: String(limit),
+  });
+  if (typeof params.isBanned === "boolean") {
+    q.set("is_banned", params.isBanned ? "true" : "false");
+  }
+  return dedupedGet(`${API_ENDPOINTS.MODERATION_ADMIN_DELEGATES}/bans?${q.toString()}`, true);
+};
+
 /** Admin Ban Delegate — POST /api/admin/delegates/{delegate_id}/ban */
 export const banDelegate = async (
   delegateId: number | string,
@@ -373,6 +400,7 @@ export default {
   getAdminBlocks,
   approveBlock,
   rejectBlock,
+  getDelegateBans,
   banDelegate,
   unbanDelegate,
 };

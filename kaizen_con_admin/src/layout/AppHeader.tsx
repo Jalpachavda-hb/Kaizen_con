@@ -49,6 +49,12 @@ const AppHeader: React.FC = () => {
         page: "Topics",
       };
     }
+    if (path.includes("delegate-ban")) {
+      return {
+        section: "Conference",
+        page: "Ban / Unban",
+      };
+    }
     if (path.includes("delegate")) {
       return {
         section: "Conference",

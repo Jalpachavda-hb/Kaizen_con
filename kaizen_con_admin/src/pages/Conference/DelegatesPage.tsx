@@ -5,8 +5,6 @@ import { AdminPageContainer } from "../../components/common/AdminPageContainer";
 import { TablePagination } from "../../components/common/TablePagination";
 import { getDelegates, saveDelegate, deleteDelegate, BASE_URL } from "../../api/ApiPath";
 import { useToast } from "../../context/ToastContext";
-import { DelegateActionModal } from "./DelegateActionModal";
-import type { DelegateActionMode } from "./DelegateActionModal";
 
 export interface Delegate {
   id: number;
@@ -38,25 +36,8 @@ export interface Delegate {
   consent_given?: boolean;
   is_deleted?: boolean;
   is_active?: boolean;
-  is_banned?: boolean;
-  ban_status?: string | null;
   created_at?: string;
   updated_at?: string;
-}
-
-type DelegateAccess = "banned" | "active";
-
-function readDelegateAccess(d: Delegate): DelegateAccess | null {
-  if (typeof d.is_banned === "boolean") return d.is_banned ? "banned" : "active";
-  const raw = (d.ban_status || "").trim().toLowerCase();
-  if (!raw) return null;
-  if (raw === "active" || raw.includes("unban")) return "active";
-  if (raw.includes("ban")) return "banned";
-  return null;
-}
-
-function effectiveDelegateAccess(d: Delegate, overrides: Record<number, DelegateAccess>): DelegateAccess {
-  return overrides[d.id] ?? readDelegateAccess(d) ?? "active";
 }
 
 function delegateFullName(d: Delegate): string {
@@ -154,22 +135,6 @@ function formFromDelegate(d: Delegate): DelegateForm {
   };
 }
 
-function AccessBadge({ access }: { access: DelegateAccess }) {
-  if (access === "banned") {
-    return (
-      <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold border whitespace-nowrap bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800">
-        Banned
-      </span>
-    );
-  }
-  return (
-    <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold border whitespace-nowrap bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800">
-      Active
-    </span>
-  );
-}
-
-
 export default function DelegatesPage() {
   const { success: toastSuccess, error: toastError } = useToast();
   const [delegates, setDelegates] = useState<Delegate[]>([]);
@@ -190,9 +155,6 @@ export default function DelegatesPage() {
   // Selected Delegate for View Modal & QR Preview
   const [selectedDelegate, setSelectedDelegate] = useState<Delegate | null>(null);
   const [qrModalDelegate, setQrModalDelegate] = useState<Delegate | null>(null);
-  const [accessOverrides, setAccessOverrides] = useState<Record<number, DelegateAccess>>({});
-  const [moderation, setModeration] = useState<{ delegate: Delegate; mode: DelegateActionMode } | null>(null);
-
   const [formOpen, setFormOpen] = useState(false);
   const [editingDelegate, setEditingDelegate] = useState<Delegate | null>(null);
   const [form, setForm] = useState<DelegateForm>(EMPTY_DELEGATE_FORM);
@@ -722,7 +684,6 @@ export default function DelegatesPage() {
                   <th className="py-3 px-4">Location</th>
                   <th className="py-3 px-4">MCI No.</th>
                   <th className="py-3 px-4">Reg. Date</th>
-                  <th className="py-3 px-4">Status</th>
                   <th className="py-3 px-4 text-center">Actions</th>
                 </tr>
               </thead>
@@ -731,7 +692,6 @@ export default function DelegatesPage() {
                   const salutation = delegate.salutation ? `${delegate.salutation} ` : "";
                   const fullName = `${salutation}${delegate.first_name || ""} ${delegate.last_name || ""}`.trim();
                   const initials = `${(delegate.first_name || "D").charAt(0)}${(delegate.last_name || "C").charAt(0)}`.toUpperCase();
-                  const access = effectiveDelegateAccess(delegate, accessOverrides);
                   const fullQrUrl = delegate.qr_code_url
                     ? `${BASE_URL}${delegate.qr_code_url}`
                     : null;
@@ -871,10 +831,6 @@ export default function DelegatesPage() {
                         {formatDate(delegate.registration_date)}
                       </td>
 
-                      <td className="py-3.5 px-4 whitespace-nowrap">
-                        <AccessBadge access={access} />
-                      </td>
-
                       {/* Actions */}
                       <td className="py-3.5 px-4 text-center whitespace-nowrap">
                         <div className="inline-flex items-center justify-center gap-1.5">
@@ -919,20 +875,6 @@ export default function DelegatesPage() {
                               </svg>
                             )}
                           </button>
-                          <button
-                            type="button"
-                            disabled={moderation !== null}
-                            onClick={() =>
-                              setModeration({ delegate, mode: access === "banned" ? "unban" : "ban" })
-                            }
-                            className={
-                              access === "banned"
-                                ? "px-2.5 py-1 rounded-lg text-[11px] font-semibold border border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-                                : "px-2.5 py-1 rounded-lg text-[11px] font-semibold border border-rose-200 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 hover:bg-rose-100 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-                            }
-                          >
-                            {access === "banned" ? "Unban" : "Ban"}
-                          </button>
                         </div>
                       </td>
                     </tr>
@@ -975,7 +917,6 @@ export default function DelegatesPage() {
                       {selectedDelegate.first_name} {selectedDelegate.last_name}
                     </h3>
                     {getCategoryBadge(selectedDelegate.reg_category)}
-                    <AccessBadge access={effectiveDelegateAccess(selectedDelegate, accessOverrides)} />
                   </div>
                   <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
                     Registration ID:{" "}
@@ -1556,33 +1497,6 @@ export default function DelegatesPage() {
         </div>
       )}
 
-      {moderation && (
-        <DelegateActionModal
-          mode={moderation.mode}
-          delegateId={moderation.delegate.id}
-          delegateName={delegateFullName(moderation.delegate)}
-          onClose={() => {
-            if (moderation) setModeration(null);
-          }}
-          onDone={async (res) => {
-            const target = moderation.delegate;
-            const next: DelegateAccess = moderation.mode === "ban" ? "banned" : "active";
-            setAccessOverrides((prev) => ({ ...prev, [target.id]: next }));
-            setDelegates((prev) =>
-              prev.map((d) => (d.id === target.id ? { ...d, is_banned: next === "banned", ban_status: next } : d))
-            );
-            setSelectedDelegate((cur) =>
-              cur && cur.id === target.id ? { ...cur, is_banned: next === "banned", ban_status: next } : cur
-            );
-            setModeration(null);
-            const fallback =
-              next === "banned" ? `${delegateFullName(target)} is now banned.` : `${delegateFullName(target)} is active again.`;
-            toastSuccess(res.message && !/^(ok|success)$/i.test(res.message) ? res.message : fallback);
-            const refreshed = await fetchDelegatesData({ silent: true });
-            if (!refreshed) toastError("Status updated, but the delegate list could not be refreshed.");
-          }}
-        />
-      )}
     </>
   );
 }

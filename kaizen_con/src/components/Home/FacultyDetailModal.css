@@ -119,26 +119,7 @@
 .kz-spk-modal-footer {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  flex-wrap: wrap;
   padding-top: 18px;
   border-top: 1px solid #F0E8F2;
   margin-top: 24px;
-}
-
-.kz-spk-modal-cta-btn {
-  background-color: #B63473;
-  color: #FFFFFF;
-  padding: 10px 20px;
-  border-radius: 8px;
-  font-size: 0.86rem;
-  font-weight: 700;
-  text-decoration: none;
-  transition: background-color 0.2s ease;
-}
-
-.kz-spk-modal-cta-btn:hover {
-  background-color: #9D2760;
-  color: #FFFFFF;
 }

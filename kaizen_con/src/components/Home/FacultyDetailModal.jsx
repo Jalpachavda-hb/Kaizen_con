@@ -1,5 +1,4 @@
 import { useEffect, useRef } from 'react';
-import { Link } from 'react-router-dom';
 import './FacultyDetailModal.css';
 
 export default function FacultyDetailModal({ speaker, onClose }) {
@@ -120,16 +119,6 @@ export default function FacultyDetailModal({ speaker, onClose }) {
               {speaker.room ? ` • ${speaker.room}` : ''}
               {speaker.venue ? ` (${speaker.venue})` : ''}
             </span>
-          </div>
-
-          <div className="kz-spk-modal-actions">
-            <Link
-              to="/contact"
-              className="kz-spk-modal-cta-btn"
-              onClick={onClose}
-            >
-              Connect with Faculty Desk
-            </Link>
           </div>
         </div>
       </div>
