@@ -577,25 +577,6 @@ export default function PollsPage() {
     }
   };
 
-  // Toggle Poll Status (Active / Closed / Draft)
-  const handleToggleStatus = (p: PollItem, newStatus: "active" | "closed" | "draft") => {
-    setPolls((prev) =>
-      prev.map((item) => {
-        if (item.id === p.id) {
-          return { ...item, status: newStatus };
-        }
-        return item;
-      })
-    );
-    if (newStatus === "active") {
-      success(`Poll is now LIVE for attendees!`);
-    } else if (newStatus === "closed") {
-      info(`Poll has been closed.`);
-    } else {
-      info(`Poll set to Draft.`);
-    }
-  };
-
   // Cast a Test Vote via API
   const handleCastVote = async () => {
     if (!votingPoll || !selectedOptionId) {
@@ -1305,16 +1286,6 @@ export default function PollsPage() {
 
                   {/* Right: State Toggles & Edit/Delete */}
                   <div className="flex items-center gap-1.5">
-                    {/* Status Toggle Button */}
-                    {poll.status === "active" ? (
-                      <button
-                        onClick={() => handleToggleStatus(poll, "closed")}
-                        className="px-2.5 py-1 text-xs font-medium text-amber-700 bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/40 dark:text-amber-300 rounded-lg transition cursor-pointer"
-                      >
-                        Close Poll
-                      </button>
-                    ) : null}
-
                     {/* Delete */}
                     <button
                       onClick={() => handleDeletePoll(poll)}
