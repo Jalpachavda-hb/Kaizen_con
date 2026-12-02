@@ -132,12 +132,18 @@ export const getSchedules = async (params = {}) => {
 /**
  * Call the KaizenCon AI Knowledge Chat API
  * Endpoint: POST https://kaizencondemo2027-1.onrender.com/api/knowledge/chat
- * Payload: { "question": string }
+ * Payload: { "question": string, "session_id": string | null }
+ *
+ * Conversation flow:
+ *  - First question  → session_id: null
+ *  - API responds with results[0].session_id
+ *  - Next questions  → pass that session_id back so the AI keeps context
  *
  * @param {string} question - Question to ask the knowledge assistant
- * @returns {Promise<{ answer: string, sources: Array<{ document: string, page: number, section: string }> }>}
+ * @param {string|null} [sessionId] - session_id returned by the previous answer (null for first question)
+ * @returns {Promise<{ answer: string, session_id: string|null, sources: Array<{ document: string, page: number, section: string }> }>}
  */
-export const askKnowledgeChat = async (question) => {
+export const askKnowledgeChat = async (question, sessionId = null) => {
   try {
     const response = await fetch(API_ENDPOINTS.KNOWLEDGE_CHAT, {
       method: 'POST',
@@ -145,7 +151,10 @@ export const askKnowledgeChat = async (question) => {
         'Accept': '*/*',
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({ question: question || '' }),
+      body: JSON.stringify({
+        question: question || '',
+        session_id: sessionId || null,
+      }),
     });
 
     if (!response.ok) {
@@ -199,9 +208,17 @@ export const askKnowledgeChat = async (question) => {
       extractedSessions = data.sessions;
     }
 
+    const extractedSessionId =
+      (Array.isArray(data?.results) && data.results[0]?.session_id) ||
+      data?.results?.session_id ||
+      data?.session_id ||
+      sessionId ||
+      null;
+
     return {
       ...data,
       answer: extractedAnswer,
+      session_id: extractedSessionId,
       sources: extractedSources,
       sessions: extractedSessions,
     };

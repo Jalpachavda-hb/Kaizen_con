@@ -2099,3 +2099,343 @@
     margin: 16px auto 0 auto !important;
   }
 }
+
+/* ====================================================
+   9. CLEAR FILTER BUTTON & OVERALL FILTERED VIEW
+   ==================================================== */
+.kz-programme-search-filter-group {
+  flex-wrap: wrap;
+}
+
+.kz-active-topic-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 240px;
+  padding: 7px 12px;
+  border-radius: 9px;
+  background-color: var(--kz-brand-light-tint);
+  border: 1px solid var(--kz-brand-border-tint);
+  color: var(--kz-brand-magenta);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.kz-active-topic-chip-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kz-clear-filter-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 9px 15px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  font-family: inherit;
+  border-radius: 9px;
+  border: 1.5px solid rgba(85, 53, 94, 0.16);
+  background-color: #ffffff;
+  color: #8e7794;
+  cursor: not-allowed;
+  transition: all 0.2s ease;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.kz-clear-filter-btn.is-active {
+  background-color: #fdf2f8;
+  border-color: var(--kz-brand-magenta);
+  color: var(--kz-brand-magenta);
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(170, 45, 123, 0.12);
+}
+
+.kz-clear-filter-btn.is-active:hover {
+  background-color: var(--kz-brand-magenta);
+  color: #ffffff;
+}
+
+.kz-filtered-overall-section {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.kz-filtered-overall-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding: 16px 20px;
+  background-color: #ffffff;
+  border: 1px solid rgba(85, 53, 94, 0.11);
+  border-radius: 14px;
+  box-shadow: var(--kz-shadow-card);
+}
+
+.kz-filtered-overall-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.kz-filtered-overall-title {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--kz-text-dark);
+}
+
+.kz-filtered-count-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 11px;
+  border-radius: 999px;
+  background-color: var(--kz-brand-light-tint);
+  border: 1px solid var(--kz-brand-border-tint);
+  color: var(--kz-brand-magenta);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.kz-filtered-overall-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.kz-filtered-meta-tag {
+  font-size: 0.84rem;
+  color: var(--kz-text-muted);
+  background-color: #faf7fa;
+  border: 1px solid rgba(85, 53, 94, 0.1);
+  padding: 5px 11px;
+  border-radius: 8px;
+}
+
+.kz-filtered-meta-tag strong {
+  color: var(--kz-text-dark);
+}
+
+.kz-filtered-back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 12px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  font-family: inherit;
+  border-radius: 8px;
+  border: 1px solid var(--kz-brand-magenta);
+  background-color: #ffffff;
+  color: var(--kz-brand-magenta);
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.kz-filtered-back-btn:hover {
+  background-color: var(--kz-brand-magenta);
+  color: #ffffff;
+}
+
+.kz-filtered-overall-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.kz-filtered-session-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px;
+  border-radius: 14px;
+  border: 1px solid rgba(85, 53, 94, 0.12);
+  box-shadow: var(--kz-shadow-card);
+  cursor: pointer;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.kz-filtered-session-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(170, 45, 123, 0.35);
+  box-shadow: var(--kz-shadow-hover);
+}
+
+.kz-filtered-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.kz-filtered-day-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 6px;
+  background-color: rgba(85, 53, 94, 0.08);
+  color: var(--kz-brand-purple);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.kz-filtered-time-text {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--kz-text-muted);
+}
+
+.kz-filtered-card-body {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.kz-filtered-card-content {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.kz-filtered-session-title {
+  margin: 0;
+  font-size: 0.96rem;
+  font-weight: 700;
+  color: var(--kz-text-dark);
+  line-height: 1.35;
+}
+
+.kz-filtered-card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(85, 53, 94, 0.08);
+  font-size: 0.78rem;
+  color: var(--kz-text-muted);
+  flex-wrap: wrap;
+}
+
+.kz-filtered-meta-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.kz-filtered-meta-item span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kz-filtered-empty-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 48px 20px;
+  background-color: #ffffff;
+  border: 1px solid rgba(85, 53, 94, 0.11);
+  border-radius: 16px;
+  box-shadow: var(--kz-shadow-card);
+  text-align: center;
+}
+
+.kz-filtered-empty-text {
+  margin: 0;
+  color: var(--kz-text-muted);
+  font-size: 0.95rem;
+}
+
+@media (max-width: 1024px) {
+  .kz-filtered-overall-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 768px) {
+  .kz-filtered-overall-grid {
+    grid-template-columns: 1fr;
+  }
+  .kz-active-topic-chip {
+    max-width: 100%;
+  }
+}
+
+/* ====================================================
+   SESSION MODAL — wide, squarer layout
+   Header & footer stay fixed; only the body scrolls.
+   Agenda items flow in two columns on wide screens.
+   ==================================================== */
+.kz-session-modal-container {
+  max-width: 980px;
+  max-height: min(88vh, 860px);
+  overflow: hidden;
+}
+
+.kz-session-modal-container .kz-modal-header,
+.kz-session-modal-container .kz-modal-footer {
+  flex-shrink: 0;
+}
+
+.kz-session-modal-container .kz-modal-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 24px 30px;
+}
+
+.kz-session-modal-container .kz-modal-meta-grid {
+  grid-template-columns: minmax(200px, 1fr) 2fr;
+}
+
+.kz-session-modal-container .kz-modal-agenda,
+.kz-session-modal-container .kz-modal-outline-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+@media (max-width: 1280px) {
+  .kz-session-modal-container .kz-modal-meta-grid {
+    grid-template-columns: minmax(180px, 1fr) 2fr;
+  }
+}
+
+@media (max-width: 768px) {
+  .kz-session-modal-container {
+    max-height: 92vh;
+  }
+
+  .kz-session-modal-container .kz-modal-body {
+    padding: 20px;
+  }
+
+  .kz-session-modal-container .kz-modal-meta-grid,
+  .kz-session-modal-container .kz-modal-agenda,
+  .kz-session-modal-container .kz-modal-outline-list {
+    grid-template-columns: 1fr;
+  }
+}

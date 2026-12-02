@@ -16,9 +16,9 @@ export const TOUR_STEPS = [
   {
     id: 'faculty',
     title: 'Faculty',
-    body: 'Meet the surgeons, speakers, and experts joining KaizenCon. Open a profile to read more, or follow All faculty for the complete list.',
-    path: '/',
-    selector: '[data-tour="faculty"]',
+    body: 'Meet the surgeons, speakers, and experts joining KaizenCon. Browse the full faculty list here and open any profile to read more about their sessions and expertise.',
+    path: '/faculty',
+    selector: '[data-tour="faculty-page"]',
   },
   {
     id: 'kai',

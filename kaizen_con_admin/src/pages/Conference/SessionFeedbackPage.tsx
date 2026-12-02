@@ -357,19 +357,7 @@ export default function SessionFeedbackPage() {
               ))}
             </div>
 
-            {unlistedCount > 0 && (
-              <div className="mb-4 p-3 bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-900 rounded-lg text-blue-800 dark:text-blue-300 text-xs flex items-start gap-2">
-                <svg className="w-4 h-4 shrink-0 mt-px" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
-                  <circle cx="12" cy="12" r="10" />
-                  <path strokeLinecap="round" d="M12 16v-4m0-4h.01" />
-                </svg>
-                <span>
-                  {unlistedCount} of {totalFeedback} submission{totalFeedback === 1 ? "" : "s"} {unlistedCount === 1 ? "is" : "are"} counted
-                  in the totals but not itemised by the feedback API (typically ratings submitted without a written
-                  comment). Star-group counts reflect itemised entries only.
-                </span>
-              </div>
-            )}
+            
 
             {records.length === 0 ? (
               <div className="text-center py-14 bg-white dark:bg-gray-800/40 rounded-xl border border-gray-200 dark:border-gray-800 p-8">

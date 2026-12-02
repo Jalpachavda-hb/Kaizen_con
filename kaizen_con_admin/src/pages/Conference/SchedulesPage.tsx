@@ -31,6 +31,7 @@ import Swal from "sweetalert2";
 import { MultiSelectSpeakers } from "../../components/common/MultiSelectSpeakers";
 import { DatePicker } from "../../components/common/DatePicker";
 import { TimePicker } from "../../components/common/TimePicker";
+import RichTextEditor from "../../components/common/RichTextEditor";
 
 export interface SessionItem {
   id: number;
@@ -1154,12 +1155,10 @@ export default function SchedulesPage() {
                   <label className="block text-xs sm:text-sm font-semibold text-gray-700 dark:text-gray-300 mb-1.5">
                     Description & Agenda Notes
                   </label>
-                  <textarea
-                    rows={4}
+                  <RichTextEditor
                     value={description}
-                    onChange={(e) => setDescription(e.target.value)}
+                    onChange={setDescription}
                     placeholder="Provide details, key topics, presentation outline, or instructions for attendees..."
-                    className="w-full px-4 py-3 text-xs sm:text-sm border border-gray-200 dark:border-gray-700 rounded-xl bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:border-[#AA2D7B] focus:ring-2 focus:ring-[#AA2D7B]/20 transition-all shadow-2xs resize-y"
                   />
                 </div>
 

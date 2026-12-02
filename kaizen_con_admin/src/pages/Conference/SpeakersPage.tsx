@@ -54,7 +54,6 @@ export default function SpeakersPage() {
   const [search, setSearch] = useState("");
   
   const [statusFilter, setStatusFilter] = useState<string>("All");
-  const [specialityFilter, setSpecialityFilter] = useState<string>("All");
 
   // Modal & Edit State
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -123,14 +122,6 @@ export default function SpeakersPage() {
     fetchSpeakersData();
   }, []);
 
-  // Unique Specialities for Dropdown
-  const availableSpecialities = useMemo(() => {
-    const list = Array.from(
-      new Set(speakers.map((s) => s.speciality).filter(Boolean))
-    ) as string[];
-    return list.sort();
-  }, [speakers]);
-
   // Filtered Speakers
   const filteredSpeakers = useMemo(() => {
     return speakers.filter((s) => {
@@ -158,12 +149,9 @@ export default function SpeakersPage() {
         statusFilter === "All" ||
         s.session_status?.toLowerCase() === statusFilter.toLowerCase();
 
-      const matchesSpeciality =
-        specialityFilter === "All" || s.speciality === specialityFilter;
-
-      return matchesSearch  && matchesStatus && matchesSpeciality;
+      return matchesSearch && matchesStatus;
     });
-  }, [speakers, search, statusFilter, specialityFilter]);
+  }, [speakers, search, statusFilter]);
 
   // Pagination
   const [currentPage, setCurrentPage] = useState<number>(1);
@@ -171,7 +159,7 @@ export default function SpeakersPage() {
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [search,  statusFilter, specialityFilter]);
+  }, [search, statusFilter]);
 
   const paginatedSpeakers = useMemo(() => {
     const startIndex = (currentPage - 1) * pageSize;
@@ -453,19 +441,6 @@ export default function SpeakersPage() {
               <option value="cancelled">Cancelled</option>
             </select>
 
-            {/* Speciality Filter */}
-            <select
-              value={specialityFilter}
-              onChange={(e) => setSpecialityFilter(e.target.value)}
-              className="px-2.5 py-1.5 text-xs border border-gray-200 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-200 focus:outline-none focus:border-[#AA2D7B] max-w-[150px] truncate"
-            >
-              <option value="All">All Specialities</option>
-              {availableSpecialities.map((spec) => (
-                <option key={spec} value={spec}>
-                  {spec}
-                </option>
-              ))}
-            </select>
 
         
            
@@ -565,7 +540,6 @@ export default function SpeakersPage() {
                   <th className="py-3 px-4">Faculty / Name</th>
                   <th className="py-3 px-4">Role</th>
                   <th className="py-3 px-4">Designation & Institution</th>
-                  <th className="py-3 px-4">Speciality</th>
                   <th className="py-3 px-4">City</th>
                   <th className="py-3 px-4">Contact</th>
                   <th className="py-3 px-4">Session Status</th>
@@ -635,17 +609,6 @@ export default function SpeakersPage() {
                         <div className="text-[11px] text-gray-500 dark:text-gray-400">
                           {speaker.institution || "—"}
                         </div>
-                      </td>
-
-                      {/* Speciality */}
-                      <td className="py-3.5 px-4">
-                        {speaker.speciality ? (
-                          <span className="inline-block px-2.5 py-0.5  text-[11px] font-medium">
-                            {speaker.speciality}
-                          </span>
-                        ) : (
-                          <span className="text-gray-400">—</span>
-                        )}
                       </td>
 
                       {/* City */}

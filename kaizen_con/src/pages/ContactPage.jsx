@@ -489,14 +489,14 @@ export default function ContactPage() {
                     <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" />
                     <circle cx="12" cy="10" r="3" />
                   </svg>
-                  <span>132ft. Ring Road, Helmet Circle, Memnagar, Ahmedabad 380052</span>
+                  <span>Kaizen Hospital, 132 Feet Ring Rd, nr. Helmet Circle, Memnagar, Ahmedabad, Gujarat 380052</span>
                 </p>
               </div>
 
               <div className="kz-venue-map-container">
                 <iframe
                   title="Kaizen Hospital Ahmedabad Map"
-                  src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3671.5976582455584!2d72.545196!3d23.040182!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x395e848f71aaaaab%3A0x4994247854614a9a!2sKaizen%20Hospital!5e0!3m2!1sen!2sin!4v1710000000000!5m2!1sen!2sin"
+                  src="https://maps.google.com/maps?q=Kaizen+Hospital%4023.0469494,72.5436699&z=18&hl=en&output=embed"
                   width="100%"
                   height="210"
                   style={{ border: 0 }}
@@ -505,7 +505,7 @@ export default function ContactPage() {
                   referrerPolicy="no-referrer-when-downgrade"
                 ></iframe>
                 <a
-                  href="https://www.google.com/maps/@23.0469494,72.5436699,17z?entry=ttu&g_ep=EgoyMDI2MTAxOS4wIKXMDSoASAFQAw%3D%3D"
+                  href="https://maps.google.com/maps?q=Kaizen+Hospital%4023.0469494,72.5436699&z=19"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="kz-map-click-overlay"
@@ -524,7 +524,7 @@ export default function ContactPage() {
 
               <div className="kz-venue-card-footer">
                 <a
-                  href="https://www.google.com/maps/@23.0469494,72.5436699,17z?entry=ttu&g_ep=EgoyMDI2MTAxOS4wIKXMDSoASAFQAw%3D%3D"
+                  href="https://maps.google.com/maps?q=Kaizen+Hospital%4023.0469494,72.5436699&z=19"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="kz-btn-directions"

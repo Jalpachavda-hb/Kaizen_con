@@ -893,6 +893,25 @@ export default function ProgrammePage() {
   }, [activeGlanceDays]);
 
   // Filtered dataset for Glance view
+  const hasActiveFilters =
+    selectedTopic !== 'ALL' ||
+    selectedTrack !== 'ALL' ||
+    searchQuery.trim() !== '';
+
+  const clearAllFilters = useCallback(() => {
+    setSelectedTopic('ALL');
+    setSelectedTrack('ALL');
+    setSearchQuery('');
+  }, []);
+
+  const selectedTopicLabel = useMemo(() => {
+    if (selectedTopic === 'ALL') return '';
+    const match = topicsBarItems.find(
+      (item) => item.id.toLowerCase() === selectedTopic.toLowerCase()
+    );
+    return match ? match.label : selectedTopic;
+  }, [selectedTopic, topicsBarItems]);
+
   const filteredGlanceProgramme = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
 
@@ -927,6 +946,34 @@ export default function ProgrammePage() {
       };
     });
   }, [activeGlanceDays, searchQuery, selectedTrack, selectedTopic]);
+
+  // Overall (non-day-wise) filtered sessions across all days
+  const filteredAllSessions = useMemo(() => {
+    return filteredGlanceProgramme.flatMap((day) =>
+      day.sessions.map((session) => ({
+        ...session,
+        dayNumber: day.dayNumber,
+        dayTitle: day.dayTitle,
+        dayOfWeek: day.dayOfWeek,
+        badgeMonth: day.badgeMonth,
+        badgeDate: day.badgeDate,
+        badgeYear: day.badgeYear
+      }))
+    );
+  }, [filteredGlanceProgramme]);
+
+  const openSessionModal = useCallback((session) => {
+    setSelectedSession({
+      title: session.title,
+      time: `${session.timeStart} – ${session.timeEnd}`,
+      duration: session.duration || '45-60 min',
+      venue: session.hall,
+      speaker: session.speaker,
+      speakers: session.speakers,
+      desc: session.description,
+      tags: session.categoryLabel ? [{ label: session.categoryLabel, type: session.category }] : []
+    });
+  }, []);
 
   return (
     <div className="kz-programme-page-wrapper" data-tour="programme-page">
@@ -1041,8 +1088,15 @@ export default function ProgrammePage() {
             
           </div>
 
-          {/* Search Input */}
+          {/* Search Input & Clear Filter */}
           <div className="kz-programme-search-filter-group">
+            {selectedTopic !== 'ALL' && (
+              <span className="kz-active-topic-chip" title={selectedTopicLabel}>
+                <LuTag size={13} />
+                <span className="kz-active-topic-chip-text">{selectedTopicLabel}</span>
+              </span>
+            )}
+
             <div className="kz-search-input-wrapper">
               <span className="kz-search-icon" aria-hidden="true">
                 <LuSearch size={16} />
@@ -1052,7 +1106,13 @@ export default function ProgrammePage() {
                 className="kz-search-input"
                 placeholder="Search sessions, topics, faculty..."
                 value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setSearchQuery(val);
+                  if (val.trim() && activeTab !== 'glance') {
+                    setActiveTab('glance');
+                  }
+                }}
                 aria-label="Search programme"
               />
               {searchQuery && (
@@ -1066,25 +1126,159 @@ export default function ProgrammePage() {
                 </button>
               )}
             </div>
+
+            <button
+              type="button"
+              className={`kz-clear-filter-btn ${hasActiveFilters ? 'is-active' : ''}`}
+              onClick={clearAllFilters}
+              disabled={!hasActiveFilters}
+              aria-label="Clear all filters"
+            >
+              <LuX size={15} />
+              <span>Clear Filter</span>
+            </button>
           </div>
         </section>
 
-        {/* Mobile Day Selector Pill Tabs */}
-        <div className="kz-mobile-day-tabs" aria-label="Select conference day">
-          {activeGlanceDays.map((d) => (
-            <button
-              key={d.dayNumber}
-              type="button"
-              className={`kz-mobile-day-btn ${activeMobileDay === d.dayNumber ? 'is-active' : ''}`}
-              onClick={() => setActiveMobileDay(d.dayNumber)}
-            >
-              Day {d.dayNumber} ({d.badgeMonth || 'Jan'} {d.badgeDate || d.dayNumber})
-            </button>
-          ))}
-        </div>
+        {/* Mobile Day Selector Pill Tabs (only in day-wise Glance view) */}
+        {activeTab === 'glance' && !hasActiveFilters && (
+          <div className="kz-mobile-day-tabs" aria-label="Select conference day">
+            {activeGlanceDays.map((d) => (
+              <button
+                key={d.dayNumber}
+                type="button"
+                className={`kz-mobile-day-btn ${activeMobileDay === d.dayNumber ? 'is-active' : ''}`}
+                onClick={() => setActiveMobileDay(d.dayNumber)}
+              >
+                Day {d.dayNumber} ({d.badgeMonth || 'Jan'} {d.badgeDate || d.dayNumber})
+              </button>
+            ))}
+          </div>
+        )}
 
-      
-        {activeTab === 'glance' && (
+        {activeTab === 'glance' && hasActiveFilters && (
+          <main className="kz-filtered-overall-section" aria-label="Filtered Programme Results">
+            <div className="kz-filtered-overall-header">
+              <div className="kz-filtered-overall-title-wrap">
+                <h2 className="kz-filtered-overall-title">
+                  All Matching Sessions
+                </h2>
+                <span className="kz-filtered-count-badge">
+                  {filteredAllSessions.length} {filteredAllSessions.length === 1 ? 'Session' : 'Sessions'}
+                </span>
+              </div>
+
+              <div className="kz-filtered-overall-meta">
+                {selectedTopic !== 'ALL' && (
+                  <span className="kz-filtered-meta-tag">
+                    Topic: <strong>{selectedTopicLabel}</strong>
+                  </span>
+                )}
+                {searchQuery.trim() !== '' && (
+                  <span className="kz-filtered-meta-tag">
+                    Search: <strong>&ldquo;{searchQuery.trim()}&rdquo;</strong>
+                  </span>
+                )}
+                <button
+                  type="button"
+                  className="kz-filtered-back-btn"
+                  onClick={clearAllFilters}
+                >
+                  <LuX size={14} />
+                  <span>Clear Filter</span>
+                </button>
+              </div>
+            </div>
+
+            {filteredAllSessions.length === 0 ? (
+              <div className="kz-filtered-empty-card">
+                <p className="kz-filtered-empty-text">
+                  No sessions match the current search or topic filter.
+                </p>
+                <button
+                  type="button"
+                  className="kz-clear-filter-btn is-active"
+                  onClick={clearAllFilters}
+                >
+                  <LuX size={15} />
+                  <span>Clear Filter</span>
+                </button>
+              </div>
+            ) : (
+              <div className="kz-filtered-overall-grid">
+                {filteredAllSessions.map((session) => (
+                  <article
+                    key={`${session.dayNumber}-${session.id}`}
+                    className="kz-filtered-session-card"
+                    style={{
+                      borderLeft: `4px solid ${session.cardColor || '#aa2d7b'}`,
+                      backgroundColor: session.cardBg || '#ffffff'
+                    }}
+                    onClick={() => openSessionModal(session)}
+                  >
+                    <div className="kz-filtered-card-top">
+                      <span className="kz-filtered-day-badge">
+                        {session.dayTitle} &middot; {session.badgeMonth} {session.badgeDate}
+                      </span>
+                      <span className="kz-filtered-time-text">
+                        <LuClock size={13} />
+                        {session.timeStart} – {session.timeEnd}
+                      </span>
+                    </div>
+
+                    <div className="kz-filtered-card-body">
+                      <div
+                        className="kz-glance-icon-badge"
+                        style={{
+                          backgroundColor: session.badgeBg || '#f1f5f9',
+                          color: session.badgeColor || '#1e293b'
+                        }}
+                        aria-hidden="true"
+                      >
+                        {renderReactIcon(session.icon, 20)}
+                      </div>
+
+                      <div className="kz-filtered-card-content">
+                        {session.categoryLabel && (
+                          <span
+                            className="kz-glance-tag-pill"
+                            style={{
+                              backgroundColor: session.tagBg || '#f8fafc',
+                              color: session.tagColor || '#64748b',
+                              borderColor: session.tagBorder || '#e2e8f0'
+                            }}
+                          >
+                            {session.categoryLabel}
+                          </span>
+                        )}
+                        <h3 className="kz-filtered-session-title">{session.title}</h3>
+                      </div>
+
+                      <div className="kz-glance-chevron" aria-hidden="true">
+                        <LuChevronRight size={18} />
+                      </div>
+                    </div>
+
+                    <div className="kz-filtered-card-footer">
+                      <span className="kz-filtered-meta-item" title={session.hall}>
+                        <LuMapPin size={13} />
+                        <span>{session.hall}</span>
+                      </span>
+                      {session.speaker && (
+                        <span className="kz-filtered-meta-item" title={session.speaker}>
+                          <LuUser size={13} />
+                          <span>{session.speaker}</span>
+                        </span>
+                      )}
+                    </div>
+                  </article>
+                ))}
+              </div>
+            )}
+          </main>
+        )}
+
+        {activeTab === 'glance' && !hasActiveFilters && (
           <main className="kz-programme-columns-grid">
             {filteredGlanceProgramme.map((dayCol) => {
               const isHiddenOnMobile = activeMobileDay !== dayCol.dayNumber;
@@ -1140,16 +1334,7 @@ export default function ProgrammePage() {
                         <div
                           key={session.id}
                           className="kz-glance-item-wrapper"
-                          onClick={() => setSelectedSession({
-                            title: session.title,
-                            time: `${session.timeStart} – ${session.timeEnd}`,
-                            duration: session.duration || '45-60 min',
-                            venue: session.hall,
-                            speaker: session.speaker,
-                            speakers: session.speakers,
-                            desc: session.description,
-                            tags: session.categoryLabel ? [{ label: session.categoryLabel, type: session.category }] : []
-                          })}
+                          onClick={() => openSessionModal(session)}
                         >
                           {/* Left Timeline Rail */}
                           <div className="kz-glance-timeline-rail" aria-hidden="true">

@@ -1167,7 +1167,7 @@ export default function PollsPage() {
                           e.stopPropagation();
                           syncPollResults(poll.id);
                         }}
-                        title="Sync live results for this poll (GET /polling/api/polls/{id})"
+                        title="Sync live results for this poll"
                         className="p-1 rounded-md text-gray-400 hover:text-[#AA2D7B] hover:bg-gray-100 dark:hover:bg-gray-800 transition cursor-pointer"
                       >
                         <svg
@@ -1313,14 +1313,7 @@ export default function PollsPage() {
                       >
                         Close Poll
                       </button>
-                    ) : (
-                      <button
-                        onClick={() => handleToggleStatus(poll, "active")}
-                        className="px-2.5 py-1 text-xs font-medium text-emerald-700 bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/40 dark:text-emerald-300 rounded-lg transition cursor-pointer"
-                      >
-                        Make Live
-                      </button>
-                    )}
+                    ) : null}
 
                     {/* Delete */}
                     <button
@@ -1567,7 +1560,7 @@ export default function PollsPage() {
                   type="button"
                   onClick={() => syncPollResults(liveResultsPoll.id)}
                   disabled={isSyncingLive}
-                  title="Sync latest live votes from server (GET /polling/api/polls/{id})"
+                  title="Sync latest live votes"
                   className="p-1.5 rounded-lg text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 transition cursor-pointer disabled:opacity-50"
                 >
                   <svg
@@ -1732,10 +1725,7 @@ export default function PollsPage() {
             </div>
 
             {/* Modal Footer */}
-            <div className="px-5 py-3 border-t border-gray-100 dark:border-gray-800 flex items-center justify-between bg-gray-50/80 dark:bg-gray-900/80 shrink-0">
-              <span className="text-[11px] text-gray-500 dark:text-gray-400">
-                Live endpoint: <code className="font-mono text-[#AA2D7B]">GET /polling/api/polls/{liveResultsPoll.id}</code>
-              </span>
+            <div className="px-5 py-3 border-t border-gray-100 dark:border-gray-800 flex items-center justify-end bg-gray-50/80 dark:bg-gray-900/80 shrink-0">
               <button
                 type="button"
                 onClick={() => setLiveResultsPoll(null)}
@@ -1800,7 +1790,7 @@ export default function PollsPage() {
                 type="button"
                 onClick={() => syncPollResults(presenterPoll.id)}
                 disabled={isSyncingLive}
-                title="Refresh live poll results immediately (GET /polling/api/polls/{id})"
+                title="Refresh live poll results now"
                 className="inline-flex items-center gap-1 px-3 py-1 text-xs font-medium text-gray-700 hover:text-gray-900 bg-white hover:bg-gray-50 border border-gray-200 rounded-lg transition cursor-pointer shadow-2xs disabled:opacity-50"
               >
                 <svg className={`w-3.5 h-3.5 ${isSyncingLive ? "animate-spin text-[#AA2D7B]" : "text-gray-500"}`} fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -2090,9 +2080,6 @@ export default function PollsPage() {
               </div>
             )}
 
-            <div className="mt-4 pt-3 border-t border-gray-100 dark:border-gray-800 text-[10px] text-gray-400 font-mono">
-              GET /polling/api/polls/{viewingQrPoll.id}/qr
-            </div>
           </div>
         </div>
       )}

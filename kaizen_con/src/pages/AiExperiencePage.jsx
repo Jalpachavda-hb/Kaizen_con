@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import './AiExperiencePage.css';
 import { askKnowledgeChat } from '../Apipath';
@@ -157,6 +157,8 @@ export default function AiExperiencePage() {
   ]);
   const [chatInput, setChatInput] = useState('');
   const [isAssistantTyping, setIsAssistantTyping] = useState(false);
+  // Assistant chat session: null for the first question, then the session_id returned by the API
+  const assistantSessionIdRef = useRef(null);
 
   // Section 03 Live Q&A state
   const [qaClusters, setQaClusters] = useState(INITIAL_QA_CLUSTERS);
@@ -190,7 +192,8 @@ export default function AiExperiencePage() {
     ]);
 
     try {
-      const data = await askKnowledgeChat(trimmedQuery);
+      const data = await askKnowledgeChat(trimmedQuery, assistantSessionIdRef.current);
+      if (data?.session_id) assistantSessionIdRef.current = data.session_id;
       const reply =
         data?.answer ||
         (Array.isArray(data?.results) && (data.results[0]?.answer || data.results[0]?.text || data.results[0]?.response)) ||

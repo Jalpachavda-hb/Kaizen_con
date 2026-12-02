@@ -6,14 +6,6 @@ import { clearAuthSession } from "../services/sessionManager";
 export const BASE_URL = 'https://api.kaizencon.in';
 export const API_BASE_URL = `${BASE_URL}/api`;
 
-/**
- * Same-origin path that forwards to `${API_BASE_URL}` (proxy in vite.config.ts for dev,
- * rewrite in vercel.json for production). Set VITE_MODERATION_API_BASE to
- * `https://api.kaizencon.in/api` to call the API directly once the backend allows
- * CORS preflights on the moderation routes.
- */
-export const MODERATION_API_BASE =
-  (import.meta.env?.VITE_MODERATION_API_BASE || '/moderation-api').replace(/\/$/, '');
 //
 // Compatibility aliases
 export const Baase_url = `${API_BASE_URL}/`;
@@ -21,7 +13,7 @@ export const Base_url = `${API_BASE_URL}/`;
 
 // API Endpoints
 export const API_ENDPOINTS = {
-  ADMIN_LOGIN: `${API_BASE_URL}/admin_login`,
+  ADMIN_LOGIN: `${API_BASE_URL}/admin_login`, 
   SPEAKERS: `${API_BASE_URL}/speakers`,
   SCHEDULES: `${API_BASE_URL}/schedules`,
   DELEGATES: `${API_BASE_URL}/delegates`,
@@ -40,11 +32,10 @@ export const API_ENDPOINTS = {
   CLINICAL_SUMMARY: `${API_BASE_URL}/clinical/summary`,
   NOTIFICATIONS: `${API_BASE_URL}/notifications`,
   // Moderation (see src/services/moderationService.ts)
-  // Routed through a same-origin proxy (MODERATION_API_BASE below) so the browser sends no
-  // CORS preflight; the backend currently rejects OPTIONS preflights on these routes with 401.
-  MODERATION_ADMIN_REPORTS: `${MODERATION_API_BASE}/admin/reports`,
-  MODERATION_ADMIN_BLOCKS: `${MODERATION_API_BASE}/admin/blocks`,
-  MODERATION_ADMIN_DELEGATES: `${MODERATION_API_BASE}/admin/delegates`,
+  // e.g. https://api.kaizencon.in/api/admin/delegates/bans
+  MODERATION_ADMIN_REPORTS: `${API_BASE_URL}/admin/reports`,
+  MODERATION_ADMIN_BLOCKS: `${API_BASE_URL}/admin/blocks`,
+  MODERATION_ADMIN_DELEGATES: `${API_BASE_URL}/admin/delegates`,
 };
 
 const AUTH_TOKEN_KEY = 'ignito_auth_token';
@@ -2458,12 +2449,23 @@ export const getPollById = async (pollId) => {
       throw new Error(`Invalid poll ID: ${pollId}`);
     }
 
-    const response = await fetch(`${BASE_URL}/polling/api/polls/${id}`, {
-      method: 'GET',
-      headers: bearerHeaders({
-        Accept: 'application/json',
-      }),
-    });
+    let response;
+    try {
+      response = await fetch(`${BASE_URL}/polling/api/polls/${id}`, {
+        method: 'GET',
+        headers: bearerHeaders({
+          Accept: 'application/json',
+        }),
+      });
+    } catch (networkErr) {
+      // The browser blocks this route ("Failed to fetch") because the backend answers its
+      // CORS preflight with 401. The admin polls list carries the same poll data (question,
+      // is_active, options with votes), so read the poll from there instead.
+      const list = await getAdminPolls();
+      const match = Array.isArray(list) ? list.find((p) => Number(p?.id) === id) : null;
+      if (match) return match;
+      throw new Error(`Poll #${id} was not found.`, { cause: networkErr });
+    }
 
     if (!response.ok) {
       handleUnauthorized(response);

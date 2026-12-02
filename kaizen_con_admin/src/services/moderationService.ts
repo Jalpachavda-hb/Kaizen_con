@@ -162,6 +162,17 @@ const request = async (
 
   const data = await response.json().catch(() => null);
 
+  // A 200 with a non-JSON body (e.g. an index.html fallback) is not real API data —
+  // surface it instead of silently rendering an empty list.
+  if (response.ok && (data === null || typeof data !== "object")) {
+    throw new ModerationApiError(
+      `Unexpected response from ${url.split("?")[0]} — expected JSON from the moderation API.`,
+      response.status,
+      null,
+      "server"
+    );
+  }
+
   if (!response.ok) {
     throw new ModerationApiError(
       scrubSecrets(extractErrorMessage(data, response.status)),

@@ -187,7 +187,7 @@ export default function PrivacyPolicyPage() {
             In the event of a suspected credential compromise, unauthorized database query, or security incident:
           </p>
           <ol className="list-decimal pl-5 space-y-1.5 text-xs sm:text-sm">
-            <li>Immediately report the event to <strong>security@kaizencon.demo</strong> or the Lead Systems Administrator.</li>
+            <li>Immediately report the event to <strong>kaizencon2027@gmail.com</strong> or the Lead Systems Administrator.</li>
             <li>The security team will revoke compromised API tokens and terminate active sessions within 15 minutes.</li>
             <li>If personal delegate data has been compromised, affected parties and statutory regulators will be notified within mandatory legal windows (72 hours under GDPR / DPDP Act).</li>
           </ol>

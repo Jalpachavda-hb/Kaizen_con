@@ -149,7 +149,7 @@ export default function SpeakersPage() {
       {/* ----------------------------------------------------
           2. FEATURED FACULTY & CARDS GRID SECTION
           ---------------------------------------------------- */}
-      <section className="kz-spk-main-section" aria-label="Keynote and Featured Faculty">
+      <section className="kz-spk-main-section" data-tour="faculty-page" aria-label="Keynote and Featured Faculty">
         <div className="kz-spk-main-container">
           {/* Section Header */}
           <div className="kz-spk-section-header">

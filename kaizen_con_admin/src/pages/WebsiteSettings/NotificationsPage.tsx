@@ -100,7 +100,7 @@ export default function NotificationsPage() {
   // ---------- Form ----------
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
-  const [mode, setMode] = useState<RecipientMode>("selected");
+  const [mode, setMode] = useState<RecipientMode>("broadcast");
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [advancedOpen, setAdvancedOpen] = useState(false);
   const [customData, setCustomData] = useState<CustomDataRow[]>([]);
@@ -123,7 +123,7 @@ export default function NotificationsPage() {
   const resetForm = () => {
     setTitle("");
     setBody("");
-    setMode("selected");
+    setMode("broadcast");
     setSelectedIds([]);
     setCustomData([]);
     setAdvancedOpen(false);
@@ -200,7 +200,6 @@ export default function NotificationsPage() {
   const [historyError, setHistoryError] = useState<string | null>(null);
   const [historyPage, setHistoryPage] = useState(1);
   const [historyPageSize, setHistoryPageSize] = useState(10);
-  const [historyDelegate, setHistoryDelegate] = useState<string>("");
 
   const loadHistory = useCallback(
     async (offsetOverride?: number) => {
@@ -211,7 +210,7 @@ export default function NotificationsPage() {
         const res = await getNotifications({
           offset,
           limit: historyPageSize,
-          delegateId: historyDelegate ? Number(historyDelegate) : null,
+          delegateId: null,
         });
         setHistory(res.results as NotificationRecord[]);
         setHistoryCount(res.count);
@@ -221,7 +220,7 @@ export default function NotificationsPage() {
         setHistoryLoading(false);
       }
     },
-    [historyPage, historyPageSize, historyDelegate]
+    [historyPage, historyPageSize]
   );
 
   useEffect(() => {
@@ -371,17 +370,7 @@ export default function NotificationsPage() {
                     />
                     <FieldError msg={errors.recipients} />
                   </>
-                ) : (
-                  <div className="p-3 rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900 text-amber-800 dark:text-amber-300 text-[11.5px] flex items-start gap-2">
-                    <svg className="w-4 h-4 shrink-0 mt-px" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v4m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
-                    </svg>
-                    <span>
-                      Broadcast mode: this notification will be sent to <strong>every registered device</strong>. Individual
-                      delegate selection is disabled. Delivery depends on how many devices are registered.
-                    </span>
-                  </div>
-                )}
+                ) : null}
               </div>
 
               {/* Advanced: custom data */}
@@ -609,22 +598,6 @@ export default function NotificationsPage() {
               </p>
             </div>
             <div className="flex items-center gap-2">
-              <select
-                value={historyDelegate}
-                onChange={(e) => {
-                  setHistoryDelegate(e.target.value);
-                  setHistoryPage(1);
-                }}
-                className="px-2.5 py-1.5 text-xs rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-200 max-w-[220px] focus:outline-none focus:ring-1 focus:ring-[#AA2D7B]"
-                aria-label="Filter history by delegate"
-              >
-                <option value="">All notifications</option>
-                {delegates.map((d) => (
-                  <option key={d.id} value={d.id}>
-                    {formatDelegateName(d)}
-                  </option>
-                ))}
-              </select>
               <button
                 type="button"
                 onClick={() => loadHistory()}
@@ -659,7 +632,7 @@ export default function NotificationsPage() {
             </div>
           ) : history.length === 0 ? (
             <div className="text-center py-12 bg-white dark:bg-gray-800/40 rounded-xl border border-gray-200 dark:border-gray-800 text-xs text-gray-500">
-              {historyDelegate ? "No notifications have targeted this delegate." : "No notifications have been sent yet."}
+              No notifications have been sent yet.
             </div>
           ) : (
             <div className={`overflow-x-auto rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 ${historyLoading ? "opacity-60" : ""}`}>

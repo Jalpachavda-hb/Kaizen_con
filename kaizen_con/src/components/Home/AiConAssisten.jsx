@@ -41,6 +41,8 @@ export default function AiConAssisten() {
   const [inputValue, setInputValue] = useState('');
   const [isTyping, setIsTyping] = useState(false);
   const chatFeedRef = useRef(null);
+  // Chat session: null for the first question, then the session_id returned by the API
+  const chatSessionIdRef = useRef(null);
 
   // Execute a live query against the API
   const executeChatQuery = async (userQuery, promptId = '') => {
@@ -63,7 +65,8 @@ export default function AiConAssisten() {
     });
 
     try {
-      const data = await askKnowledgeChat(trimmedQuery);
+      const data = await askKnowledgeChat(trimmedQuery, chatSessionIdRef.current);
+      if (data?.session_id) chatSessionIdRef.current = data.session_id;
       const reply =
         data?.answer ||
         (Array.isArray(data?.results) &&

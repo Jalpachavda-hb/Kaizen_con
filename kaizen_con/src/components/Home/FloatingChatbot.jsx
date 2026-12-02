@@ -13,13 +13,22 @@ export default function FloatingChatbot() {
     {
       sender: 'bot',
       text: 'Hello! I am the KAIZENCON 2027 AI Assistant. How can I help you today with the scientific programme, faculty, or registration?',
-      time: '10:00 AM',
       sources: []
     }
   ]);
   const [inputMsg, setInputMsg] = useState('');
   const [isTyping, setIsTyping] = useState(false);
   const messagesEndRef = useRef(null);
+  // KAI conversation session: null for the first question, then the session_id returned by the API
+  const chatSessionIdRef = useRef(null);
+
+  const askKai = async (question) => {
+    const data = await askKnowledgeChat(question, chatSessionIdRef.current);
+    if (data?.session_id) {
+      chatSessionIdRef.current = data.session_id;
+    }
+    return data;
+  };
 
   // Hook for voice-to-text recognition
   const {
@@ -66,7 +75,7 @@ export default function FloatingChatbot() {
     setIsTyping(true);
 
     try {
-      const data = await askKnowledgeChat(userText);
+      const data = await askKai(userText);
       const reply =
         data?.answer ||
         (Array.isArray(data?.results) && (data.results[0]?.answer || data.results[0]?.text || data.results[0]?.response)) ||
@@ -101,47 +110,6 @@ export default function FloatingChatbot() {
     }
   };
 
-  const handleQuickQuestion = async (question) => {
-    if (isTyping) return;
-    const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    setMessages((prev) => [...prev, { sender: 'user', text: question, time: timeStr }]);
-    setIsTyping(true);
-
-    try {
-      const data = await askKnowledgeChat(question);
-      const reply =
-        data?.answer ||
-        (Array.isArray(data?.results) && (data.results[0]?.answer || data.results[0]?.text || data.results[0]?.response)) ||
-        data?.result?.answer ||
-        "I couldn't find this information in the available knowledge base.";
-      const sources = Array.isArray(data?.sources)
-        ? data.sources
-        : (Array.isArray(data?.results?.[0]?.sources) ? data.results[0].sources : []);
-
-      setMessages((prev) => [
-        ...prev,
-        {
-          sender: 'bot',
-          text: reply,
-          sources: sources,
-          time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-        }
-      ]);
-    } catch (error) {
-      console.error('Error fetching chatbot response:', error);
-      setMessages((prev) => [
-        ...prev,
-        {
-          sender: 'bot',
-          text: "I'm having trouble connecting to the conference intelligence assistant right now. Please try again shortly.",
-          sources: [],
-          time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-        }
-      ]);
-    } finally {
-      setIsTyping(false);
-    }
-  };
 
   return (
     <div className="kz-floating-chatbot-root">
@@ -265,7 +233,7 @@ export default function FloatingChatbot() {
 
           {/* Quick Prompts & Router Navigation Chips */}
           <div className="kz-floating-quick-chips">
-            <button type="button" onClick={() => handleQuickQuestion('Tell me about the Scientific Programme')}>
+            <button type="button" onClick={() => { navigate('/programme'); setIsOpen(false); }}>
               📅 Programme
             </button>
             <button type="button" onClick={() => { navigate('/contact'); setIsOpen(false); }}>
