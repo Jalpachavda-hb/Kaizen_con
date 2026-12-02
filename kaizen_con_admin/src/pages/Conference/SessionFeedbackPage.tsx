@@ -152,7 +152,6 @@ export default function SessionFeedbackPage() {
   const totalFeedback = Number(summary?.total_feedback) || 0;
   const avgRaw = summary?.average_rating;
   const averageRating = typeof avgRaw === "number" && Number.isFinite(avgRaw) ? avgRaw : null;
-  const unlistedCount = Math.max(0, totalFeedback - records.length);
 
   const paginated = useMemo(() => {
     const start = (currentPage - 1) * pageSize;
