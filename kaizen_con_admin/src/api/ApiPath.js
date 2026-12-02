@@ -30,6 +30,7 @@ export const API_ENDPOINTS = {
   KNOWLEDGE_DOCUMENTS: `${API_BASE_URL}/knowledge/documents`,
   KNOWLEDGE_DOCUMENT_UPLOAD: `${API_BASE_URL}/knowledge/documents/upload`,
   CLINICAL_SUMMARY: `${API_BASE_URL}/clinical/summary`,
+  
   NOTIFICATIONS: `${API_BASE_URL}/notifications`,
   // Moderation (see src/services/moderationService.ts)
   // e.g. https://api.kaizencon.in/api/admin/delegates/bans
