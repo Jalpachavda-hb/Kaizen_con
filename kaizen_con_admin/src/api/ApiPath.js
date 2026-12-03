@@ -34,11 +34,9 @@ export const API_ENDPOINTS = {
   NOTIFICATIONS: `${API_BASE_URL}/notifications`,
   // Moderation (see src/services/moderationService.ts)
   // e.g. https://api.kaizencon.in/api/admin/delegates/bans
-  // Routed through the same-origin /moderation-api proxy (vite.config.ts in dev, vercel.json in prod)
-  // because X-Admin-Key triggers a CORS preflight that api.kaizencon.in rejects.
-  MODERATION_ADMIN_REPORTS: `/moderation-api/admin/reports`,
-  MODERATION_ADMIN_BLOCKS: `/moderation-api/admin/blocks`,
-  MODERATION_ADMIN_DELEGATES: `/moderation-api/admin/delegates`,
+  MODERATION_ADMIN_REPORTS: `${API_BASE_URL}/admin/reports`,
+  MODERATION_ADMIN_BLOCKS: `${API_BASE_URL}/admin/blocks`,
+  MODERATION_ADMIN_DELEGATES: `${API_BASE_URL}/admin/delegates`,
 };
 
 const AUTH_TOKEN_KEY = 'ignito_auth_token';

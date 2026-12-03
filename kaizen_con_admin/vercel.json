@@ -1,10 +1,6 @@
 {
   "rewrites": [
     {
-      "source": "/moderation-api/:path*",
-      "destination": "https://api.kaizencon.in/api/:path*"
-    },
-    {
       "source": "/(.*)",
       "destination": "/index.html"
     }
