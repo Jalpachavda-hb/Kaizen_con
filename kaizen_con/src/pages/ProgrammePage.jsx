@@ -186,6 +186,13 @@ function parseTimedOverview(plain) {
   return items;
 }
 
+function objectiveLines(raw) {
+  return overviewPlain(raw)
+    .split('\n')
+    .map((line) => line.replace(/^\s*(?:[-*•]|\d+[.)])\s*/, '').trim())
+    .filter(Boolean);
+}
+
 function SessionOverview({ html }) {
   const plain = overviewPlain(html);
   if (!plain) return <p className="kz-modal-desc-text">No overview available.</p>;
@@ -623,7 +630,8 @@ const transformApiSchedules = (rawList, speakerMap = {}) => {
         icon: style.icon,
         speaker: speakerDisplay,
         speakers: speakersList,
-        description: s.description || ''
+        description: s.description || '',
+        keyLearningObjectives: s.key_learning_objectives || ''
       };
     });
 
@@ -689,6 +697,7 @@ const transformApiSchedules = (rawList, speakerMap = {}) => {
         icon: style.icon,
         title: s.title || 'Scientific Session',
         desc: s.description || '',
+        keyLearningObjectives: s.key_learning_objectives || '',
         rawCategory: s.category || 'General',
         tags: [
           { label: s.category && s.category.toLowerCase().includes('break') ? 'BREAK' : 'ORAL', type: style.tagType },
@@ -971,6 +980,7 @@ export default function ProgrammePage() {
       speaker: session.speaker,
       speakers: session.speakers,
       desc: session.description,
+      keyLearningObjectives: session.keyLearningObjectives,
       tags: session.categoryLabel ? [{ label: session.categoryLabel, type: session.category }] : []
     });
   }, []);
@@ -1168,26 +1178,20 @@ export default function ProgrammePage() {
                 </span>
               </div>
 
-              <div className="kz-filtered-overall-meta">
-                {selectedTopic !== 'ALL' && (
-                  <span className="kz-filtered-meta-tag">
-                    Topic: <strong>{selectedTopicLabel}</strong>
-                  </span>
-                )}
-                {searchQuery.trim() !== '' && (
-                  <span className="kz-filtered-meta-tag">
-                    Search: <strong>&ldquo;{searchQuery.trim()}&rdquo;</strong>
-                  </span>
-                )}
-                <button
-                  type="button"
-                  className="kz-filtered-back-btn"
-                  onClick={clearAllFilters}
-                >
-                  <LuX size={14} />
-                  <span>Clear Filter</span>
-                </button>
-              </div>
+              {(selectedTopic !== 'ALL' || searchQuery.trim() !== '') && (
+                <div className="kz-filtered-overall-meta">
+                  {selectedTopic !== 'ALL' && (
+                    <span className="kz-filtered-meta-tag">
+                      Topic: <strong>{selectedTopicLabel}</strong>
+                    </span>
+                  )}
+                  {searchQuery.trim() !== '' && (
+                    <span className="kz-filtered-meta-tag">
+                      Search: <strong>&ldquo;{searchQuery.trim()}&rdquo;</strong>
+                    </span>
+                  )}
+                </div>
+              )}
             </div>
 
             {filteredAllSessions.length === 0 ? (
@@ -1597,11 +1601,15 @@ export default function ProgrammePage() {
 
               <div className="kz-modal-section">
                 <h4 className="kz-modal-section-heading">Key Learning Objectives</h4>
-                <ul className="kz-modal-bullets">
-                  <li>Review clinical evidence, indications, and workflow integration paradigms.</li>
-                  <li>Identify patient safety guidelines and risk stratification strategies.</li>
-                  <li>Interactive Q&A discussion with operating faculty and clinical researchers.</li>
-                </ul>
+                {objectiveLines(selectedSession.keyLearningObjectives).length > 0 ? (
+                  <ul className="kz-modal-bullets">
+                    {objectiveLines(selectedSession.keyLearningObjectives).map((line, idx) => (
+                      <li key={idx}>{line}</li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="kz-modal-desc-text">Learning objectives will be announced soon.</p>
+                )}
               </div>
             </div>
 

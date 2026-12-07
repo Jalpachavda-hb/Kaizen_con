@@ -2224,39 +2224,19 @@
   color: var(--kz-text-dark);
 }
 
-.kz-filtered-back-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 6px 12px;
-  font-size: 0.82rem;
-  font-weight: 600;
-  font-family: inherit;
-  border-radius: 8px;
-  border: 1px solid var(--kz-brand-magenta);
-  background-color: #ffffff;
-  color: var(--kz-brand-magenta);
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-
-.kz-filtered-back-btn:hover {
-  background-color: var(--kz-brand-magenta);
-  color: #ffffff;
-}
-
 .kz-filtered-overall-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px;
+  align-items: stretch;
+  gap: 18px;
 }
 
 .kz-filtered-session-card {
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 16px;
+  gap: 14px;
+  height: 100%;
+  padding: 16px 18px;
   border-radius: 14px;
   border: 1px solid rgba(85, 53, 94, 0.12);
   box-shadow: var(--kz-shadow-card);
@@ -2289,6 +2269,7 @@
   color: var(--kz-brand-purple);
   font-size: 0.75rem;
   font-weight: 700;
+  white-space: nowrap;
 }
 
 .kz-filtered-time-text {
@@ -2298,13 +2279,19 @@
   font-size: 0.8rem;
   font-weight: 600;
   color: var(--kz-text-muted);
+  white-space: nowrap;
 }
 
 .kz-filtered-card-body {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 12px;
   min-width: 0;
+  flex: 1;
+}
+
+.kz-filtered-card-body .kz-glance-chevron {
+  align-self: center;
 }
 
 .kz-filtered-card-content {
@@ -2312,7 +2299,8 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  align-items: flex-start;
+  gap: 6px;
 }
 
 .kz-filtered-session-title {
@@ -2320,27 +2308,34 @@
   font-size: 0.96rem;
   font-weight: 700;
   color: var(--kz-text-dark);
-  line-height: 1.35;
+  line-height: 1.38;
+  word-break: break-word;
 }
 
 .kz-filtered-card-footer {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding-top: 10px;
-  border-top: 1px solid rgba(85, 53, 94, 0.08);
-  font-size: 0.78rem;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid rgba(85, 53, 94, 0.09);
+  font-size: 0.79rem;
   color: var(--kz-text-muted);
-  flex-wrap: wrap;
 }
 
 .kz-filtered-meta-item {
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
   min-width: 0;
-  max-width: 100%;
+  width: 100%;
+  line-height: 1.3;
+}
+
+.kz-filtered-meta-item svg {
+  flex-shrink: 0;
+  color: var(--kz-text-subtle);
 }
 
 .kz-filtered-meta-item span {

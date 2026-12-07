@@ -50,7 +50,7 @@ export default function AppDownloadSection() {
                 </a>
 
                 <a
-                  href="https://www.apple.com/app-store/"
+                  href="https://apps.apple.com/in/app/kaizencon-2027/id6827458915"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="kz-app-store-btn"

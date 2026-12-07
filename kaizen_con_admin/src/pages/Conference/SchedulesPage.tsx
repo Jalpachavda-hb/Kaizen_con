@@ -52,6 +52,7 @@ export interface SessionItem {
   category: string;
   title: string;
   description: string;
+  key_learning_objectives?: string | null;
   event_date: string;
   start_time: string;
   end_time: string;
@@ -161,6 +162,7 @@ export default function SchedulesPage() {
   const [venue, setVenue] = useState("RK Hospital Conference Hall");
   const [room, setRoom] = useState("Hall A");
   const [description, setDescription] = useState("");
+  const [keyLearningObjectives, setKeyLearningObjectives] = useState("");
   const [sessionPdf, setSessionPdf] = useState<File | null>(null);
   const [pdfError, setPdfError] = useState<string | null>(null);
   const pdfInputRef = React.useRef<HTMLInputElement>(null);
@@ -429,6 +431,7 @@ export default function SchedulesPage() {
     setVenue("Hayatt Regency Ahmedabad");
     setRoom("Hall A");
     setDescription("");
+    setKeyLearningObjectives("");
     resetPdfField();
     setFormError(null);
     setIsModalOpen(true);
@@ -473,6 +476,7 @@ export default function SchedulesPage() {
     setVenue(session.venue || "RK Hospital Conference Hall");
     setRoom(session.room || "Hall A");
     setDescription(session.description || "");
+    setKeyLearningObjectives(session.key_learning_objectives || "");
     resetPdfField();
     setFormError(null);
     setIsModalOpen(true);
@@ -497,6 +501,7 @@ export default function SchedulesPage() {
         category,
         title: titleTrimmed,
         description: description.trim(),
+        key_learning_objectives: keyLearningObjectives.trim(),
         event_date: eventDate,
         start_time: startTime.length === 5 ? `${startTime}:00` : startTime,
         end_time: endTime.length === 5 ? `${endTime}:00` : endTime,
@@ -1162,6 +1167,21 @@ export default function SchedulesPage() {
                   />
                 </div>
 
+                {/* Section 5b: Key Learning Objectives (one per line) */}
+                <div>
+                  <label className="block text-xs sm:text-sm font-semibold text-gray-700 dark:text-gray-300 mb-1.5">
+                    Key Learning Objectives{" "}
+                    <span className="font-normal text-gray-400">(optional, one per line)</span>
+                  </label>
+                  <textarea
+                    value={keyLearningObjectives}
+                    onChange={(e) => setKeyLearningObjectives(e.target.value)}
+                    rows={4}
+                    placeholder={"Review clinical evidence and indications\nIdentify patient safety guidelines\nInteractive Q&A with faculty"}
+                    className="w-full rounded-xl border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 px-4 py-3 text-sm text-gray-800 dark:text-white/90 placeholder:text-gray-400 focus:border-brand-300 focus:outline-none focus:ring-3 focus:ring-brand-500/10 resize-y"
+                  />
+                </div>
+
                 {/* Section 6: Session PDF (optional, multipart field `session_pdf`) */}
                 <div>
                   <label htmlFor="session-pdf" className="block text-xs sm:text-sm font-semibold text-gray-700 dark:text-gray-300 mb-1.5">
@@ -1351,6 +1371,16 @@ export default function SchedulesPage() {
                   <span className="text-[10px] text-gray-400 uppercase font-semibold">Description</span>
                   <p className="text-gray-700 dark:text-gray-300 mt-1 leading-relaxed">
                     {selectedSession.description}
+                  </p>
+                </div>
+              )}
+
+              {/* Key Learning Objectives */}
+              {selectedSession.key_learning_objectives && (
+                <div className="p-3 bg-gray-50 dark:bg-gray-800/60 rounded-xl border border-gray-200 dark:border-gray-700">
+                  <span className="text-[10px] text-gray-400 uppercase font-semibold">Key Learning Objectives</span>
+                  <p className="text-gray-700 dark:text-gray-300 mt-1 leading-relaxed whitespace-pre-line">
+                    {selectedSession.key_learning_objectives}
                   </p>
                 </div>
               )}

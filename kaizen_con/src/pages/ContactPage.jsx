@@ -496,7 +496,7 @@ export default function ContactPage() {
               <div className="kz-venue-map-container">
                 <iframe
                   title="Kaizen Hospital Ahmedabad Map"
-                  src="https://maps.google.com/maps?q=Kaizen+Hospital%4023.0469494,72.5436699&z=18&hl=en&output=embed"
+                  src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3671.37!2d72.5436699!3d23.0469494!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x395e84bd5a21e4cd%3A0x4f416178d87b5ae0!2sKaizen%20Hospital!5e0!3m2!1sen!2sin!4v1710000000000!5m2!1sen!2sin"
                   width="100%"
                   height="210"
                   style={{ border: 0 }}
@@ -505,7 +505,7 @@ export default function ContactPage() {
                   referrerPolicy="no-referrer-when-downgrade"
                 ></iframe>
                 <a
-                  href="https://maps.google.com/maps?q=Kaizen+Hospital%4023.0469494,72.5436699&z=19"
+                  href="https://www.google.com/maps/place/Kaizen+Hospital/@23.0469494,72.5436699,17z/data=!3m1!4b1!4m6!3m5!1s0x395e84bd5a21e4cd:0x4f416178d87b5ae0!8m2!3d23.0469494!4d72.5436699!16s%2Fg%2F1hhgqfg1b?entry=ttu"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="kz-map-click-overlay"
@@ -524,7 +524,7 @@ export default function ContactPage() {
 
               <div className="kz-venue-card-footer">
                 <a
-                  href="https://maps.google.com/maps?q=Kaizen+Hospital%4023.0469494,72.5436699&z=19"
+                  href="https://www.google.com/maps/place/Kaizen+Hospital/@23.0469494,72.5436699,17z/data=!3m1!4b1!4m6!3m5!1s0x395e84bd5a21e4cd:0x4f416178d87b5ae0!8m2!3d23.0469494!4d72.5436699!16s%2Fg%2F1hhgqfg1b?entry=ttu"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="kz-btn-directions"

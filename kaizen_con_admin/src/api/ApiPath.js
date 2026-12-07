@@ -652,6 +652,7 @@ export const createSession = async (sessionData) => {
       category: sessionData.category || sessionData.track || '',
       title: sessionData.title || '',
       description: sessionData.description || '',
+      key_learning_objectives: sessionData.key_learning_objectives || '',
       event_date: sessionData.event_date || sessionData.date || '2027-01-01',
       start_time: sessionData.start_time || sessionData.startTime || '09:00:00',
       end_time: sessionData.end_time || sessionData.endTime || '10:00:00',
@@ -672,7 +673,7 @@ export const createSession = async (sessionData) => {
       // Multipart takes speaker_ids as a comma-separated string. Sent empty on edit so
       // removing every presenter still clears them; omitted on create.
       if (speakerIdsList.length > 0 || payload.id) body.append('speaker_ids', speakerIdsList.join(','));
-      ['category', 'title', 'description', 'event_date', 'start_time', 'end_time', 'venue', 'room'].forEach((k) => {
+      ['category', 'title', 'description', 'key_learning_objectives', 'event_date', 'start_time', 'end_time', 'venue', 'room'].forEach((k) => {
         body.append(k, payload[k] ?? '');
       });
       body.append('session_pdf', pdf, pdf.name);
