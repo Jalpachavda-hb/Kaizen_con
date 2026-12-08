@@ -16,6 +16,8 @@ export const API_ENDPOINTS = {
   ADMIN_LOGIN: `${API_BASE_URL}/admin_login`, 
   SPEAKERS: `${API_BASE_URL}/speakers`,
   EXHIBITOR_COMPANY: `${API_BASE_URL}/exibutor_company`,
+  ATTENDANCE_OTP: `${API_BASE_URL}/attendance/otp`,
+  ATTENDANCE_TOP_DELEGATES: `${API_BASE_URL}/attendance/top-delegates`,
   SCHEDULES: `${API_BASE_URL}/schedules`,
   DELEGATES: `${API_BASE_URL}/delegates`,
   SESSIONS: `${API_BASE_URL}/sessions`,
@@ -531,7 +533,7 @@ export const deleteSpeaker = async (speakerId) => {
  * DELETE /api/exibutor_company/{company_id}
  * type is one of: "first" | "second" | "third" | "fourth"
  */
-const parseExhibitorError = (data, fallback) => {
+const parseApiError = (data, fallback) => {
   if (data) {
     if (typeof data.detail === 'string') return data.detail;
     if (Array.isArray(data.detail)) return data.detail.map((d) => d.msg || JSON.stringify(d)).join(', ');
@@ -540,14 +542,14 @@ const parseExhibitorError = (data, fallback) => {
   return fallback;
 };
 
-const exhibitorRequest = async (url, options, fallbackError) => {
+const apiJsonRequest = async (url, options, fallbackError) => {
   const response = await fetch(url, {
     ...options,
     headers: { Accept: 'application/json', ...(options.headers || {}) },
   });
   const data = await response.json().catch(() => null);
   if (!response.ok) {
-    const error = new Error(parseExhibitorError(data, `${fallbackError} (status ${response.status})`));
+    const error = new Error(parseApiError(data, `${fallbackError} (status ${response.status})`));
     error.status = response.status;
     error.data = data;
     throw error;
@@ -560,7 +562,7 @@ export const getExhibitorCompanies = async (id) => {
     ? `${API_ENDPOINTS.EXHIBITOR_COMPANY}?id=${encodeURIComponent(id)}`
     : API_ENDPOINTS.EXHIBITOR_COMPANY;
   try {
-    return await exhibitorRequest(url, { method: 'GET' }, 'Failed to load exhibitor companies');
+    return await apiJsonRequest(url, { method: 'GET' }, 'Failed to load exhibitor companies');
   } catch (error) {
     console.error('Error in getExhibitorCompanies API:', error);
     throw error;
@@ -583,7 +585,7 @@ export const saveExhibitorCompany = async (company) => {
   if (company.logo instanceof File) body.append('logo', company.logo);
 
   try {
-    return await exhibitorRequest(
+    return await apiJsonRequest(
       API_ENDPOINTS.EXHIBITOR_COMPANY,
       { method: 'POST', body },
       'Failed to save exhibitor company'
@@ -596,13 +598,52 @@ export const saveExhibitorCompany = async (company) => {
 
 export const deleteExhibitorCompany = async (companyId) => {
   try {
-    return await exhibitorRequest(
+    return await apiJsonRequest(
       `${API_ENDPOINTS.EXHIBITOR_COMPANY}/${encodeURIComponent(companyId)}`,
       { method: 'DELETE' },
       'Failed to delete exhibitor company'
     );
   } catch (error) {
     console.error('Error in deleteExhibitorCompany API:', error);
+    throw error;
+  }
+};
+
+/**
+ * Attendance API
+ * POST /api/attendance/otp            { schedules_id, valid_seconds }  -> 4-digit code for a session
+ * GET  /api/attendance/top-delegates  ?limit=&offset=              -> delegates ranked by sessions attended
+ */
+export const generateAttendanceOtp = async (schedulesId, validSeconds = 900) => {
+  try {
+    return await apiJsonRequest(
+      API_ENDPOINTS.ATTENDANCE_OTP,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          schedules_id: Number(schedulesId),
+          valid_seconds: Number(validSeconds),
+        }),
+      },
+      'Failed to generate attendance code'
+    );
+  } catch (error) {
+    console.error('Error in generateAttendanceOtp API:', error);
+    throw error;
+  }
+};
+
+export const getTopDelegates = async (limit = 10, offset = 0) => {
+  const params = new URLSearchParams({ limit: String(limit), offset: String(offset) });
+  try {
+    return await apiJsonRequest(
+      `${API_ENDPOINTS.ATTENDANCE_TOP_DELEGATES}?${params}`,
+      { method: 'GET' },
+      'Failed to load top delegates'
+    );
+  } catch (error) {
+    console.error('Error in getTopDelegates API:', error);
     throw error;
   }
 };
@@ -730,6 +771,13 @@ export const createSession = async (sessionData) => {
       ? [Number(sessionData.speaker_id)]
       : [];
 
+    // Optional integers: talks (>= 0) and day (>= 1). Blank/invalid -> null.
+    const toOptionalInt = (value, min) => {
+      if (value === undefined || value === null || String(value).trim() === '') return null;
+      const n = Number(value);
+      return Number.isInteger(n) && n >= min ? n : null;
+    };
+
     const payload = {
       id: sessionData.id ? Number(sessionData.id) : null,
       speaker_ids: speakerIdsList,
@@ -742,6 +790,8 @@ export const createSession = async (sessionData) => {
       end_time: sessionData.end_time || sessionData.endTime || '10:00:00',
       venue: sessionData.venue || 'RK Hospital Conference Hall',
       room: sessionData.room || 'Hall A',
+      talks: toOptionalInt(sessionData.talks, 0),
+      day: toOptionalInt(sessionData.day, 1),
     };
 
     // Optional PDF (field `session_pdf`, max 25 MB). The API only accepts the file as
@@ -760,6 +810,9 @@ export const createSession = async (sessionData) => {
       ['category', 'title', 'description', 'key_learning_objectives', 'event_date', 'start_time', 'end_time', 'venue', 'room'].forEach((k) => {
         body.append(k, payload[k] ?? '');
       });
+      // Multipart integers can't be null, so only send them when set.
+      if (payload.talks !== null) body.append('talks', String(payload.talks));
+      if (payload.day !== null) body.append('day', String(payload.day));
       body.append('session_pdf', pdf, pdf.name);
       // No Content-Type header: the browser sets multipart/form-data with its boundary.
     } else {

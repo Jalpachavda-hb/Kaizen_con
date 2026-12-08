@@ -22,6 +22,7 @@ import SessionsPage from "./pages/Conference/SessionsPage";
 import SessionFeedbackPage from "./pages/Conference/SessionFeedbackPage";
 import TopicsPage from "./pages/Conference/TopicsPage";
 import ExhibitorsPage from "./pages/Conference/ExhibitorsPage";
+import TopDelegatesPage from "./pages/Conference/TopDelegatesPage";
 import DelegatesPage from "./pages/Conference/DelegatesPage";
 import DelegateBansPage from "./pages/Conference/DelegateBansPage";
 import UsersPage from "./pages/System/UsersPage";
@@ -77,6 +78,8 @@ export default function App() {
 
               <Route path="/delegates" element={<DelegatesPage />} />
               <Route path="/conference/delegates" element={<DelegatesPage />} />
+              <Route path="/top-delegates" element={<TopDelegatesPage />} />
+              <Route path="/conference/top-delegates" element={<TopDelegatesPage />} />
               <Route path="/delegate-bans" element={<DelegateBansPage />} />
               <Route path="/conference/delegate-bans" element={<DelegateBansPage />} />
 

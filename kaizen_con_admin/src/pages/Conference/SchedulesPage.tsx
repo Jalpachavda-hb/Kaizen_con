@@ -32,6 +32,7 @@ import { MultiSelectSpeakers } from "../../components/common/MultiSelectSpeakers
 import { DatePicker } from "../../components/common/DatePicker";
 import { TimePicker } from "../../components/common/TimePicker";
 import RichTextEditor from "../../components/common/RichTextEditor";
+import AttendanceOtpModal from "./AttendanceOtpModal";
 
 export interface SessionItem {
   id: number;
@@ -58,6 +59,10 @@ export interface SessionItem {
   end_time: string;
   venue: string;
   room: string;
+  /** Number of talks in the session (>= 0). */
+  talks?: number | null;
+  /** Conference day number (>= 1). */
+  day?: number | null;
   speaker_name?: string;
   /** Server-relative path of the uploaded session PDF, or null. */
   session_pdf?: string | null;
@@ -161,6 +166,8 @@ export default function SchedulesPage() {
   const [endTime, setEndTime] = useState("10:00:00");
   const [venue, setVenue] = useState("RK Hospital Conference Hall");
   const [room, setRoom] = useState("Hall A");
+  const [talks, setTalks] = useState("");
+  const [day, setDay] = useState("");
   const [description, setDescription] = useState("");
   const [keyLearningObjectives, setKeyLearningObjectives] = useState("");
   const [sessionPdf, setSessionPdf] = useState<File | null>(null);
@@ -198,6 +205,7 @@ export default function SchedulesPage() {
 
   // Session Details (Get by ID) Modal State
   const [selectedSession, setSelectedSession] = useState<SessionItem | null>(null);
+  const [otpSession, setOtpSession] = useState<SessionItem | null>(null);
   const [isDetailsModalOpen, setIsDetailsModalOpen] = useState(false);
   const [isLoadingDetails, setIsLoadingDetails] = useState(false);
 
@@ -430,6 +438,8 @@ export default function SchedulesPage() {
     setEndTime("10:00:00");
     setVenue("Hayatt Regency Ahmedabad");
     setRoom("Hall A");
+    setTalks("");
+    setDay("");
     setDescription("");
     setKeyLearningObjectives("");
     resetPdfField();
@@ -475,6 +485,8 @@ export default function SchedulesPage() {
     setEndTime(session.end_time || "10:00:00");
     setVenue(session.venue || "RK Hospital Conference Hall");
     setRoom(session.room || "Hall A");
+    setTalks(session.talks !== undefined && session.talks !== null ? String(session.talks) : "");
+    setDay(session.day !== undefined && session.day !== null ? String(session.day) : "");
     setDescription(session.description || "");
     setKeyLearningObjectives(session.key_learning_objectives || "");
     resetPdfField();
@@ -493,6 +505,17 @@ export default function SchedulesPage() {
       return;
     }
 
+    const talksTrimmed = talks.trim();
+    const dayTrimmed = day.trim();
+    if (talksTrimmed && !(Number.isInteger(Number(talksTrimmed)) && Number(talksTrimmed) >= 0)) {
+      setFormError("Talks must be a whole number of 0 or more.");
+      return;
+    }
+    if (dayTrimmed && !(Number.isInteger(Number(dayTrimmed)) && Number(dayTrimmed) >= 1)) {
+      setFormError("Day must be a whole number of 1 or more.");
+      return;
+    }
+
     setIsSubmitting(true);
     try {
       const payload = {
@@ -507,6 +530,8 @@ export default function SchedulesPage() {
         end_time: endTime.length === 5 ? `${endTime}:00` : endTime,
         venue,
         room,
+        talks: talksTrimmed === "" ? null : Number(talksTrimmed),
+        day: dayTrimmed === "" ? null : Number(dayTrimmed),
         session_pdf: sessionPdf,
       };
 
@@ -810,8 +835,10 @@ export default function SchedulesPage() {
                   <th className="py-3 px-4 w-72 min-w-[240px] max-w-[300px]">Session Details</th>
                   <th className="py-3 px-4 w-60 min-w-[200px] max-w-[250px]">Speaker</th>
                   <th className="py-3 px-4 w-44 min-w-[160px] whitespace-nowrap">Schedule & Venue</th>
+                  <th className="py-3 px-4 w-24 text-center whitespace-nowrap">Day</th>
+                  <th className="py-3 px-4 w-24 text-center whitespace-nowrap">Talks</th>
                   <th className="py-3 px-4 w-36 min-w-[120px] whitespace-nowrap">Category</th>
-                  <th className="py-3 px-4 w-36 text-center whitespace-nowrap">Actions</th>
+                  <th className="py-3 px-4 w-44 text-center whitespace-nowrap">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100 dark:divide-gray-800/70">
@@ -927,6 +954,24 @@ export default function SchedulesPage() {
                         </div>
                       </td>
 
+                      {/* Day */}
+                      <td className="py-3.5 px-4 w-24 text-center whitespace-nowrap align-top">
+                        {session.day !== undefined && session.day !== null ? (
+                          <span className="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 dark:bg-indigo-950/50 dark:text-indigo-300 dark:border-indigo-800">
+                            Day {session.day}
+                          </span>
+                        ) : (
+                          <span className="text-gray-400 dark:text-gray-500 font-semibold text-xs">—</span>
+                        )}
+                      </td>
+
+                      {/* Talks */}
+                      <td className="py-3.5 px-4 w-24 text-center whitespace-nowrap align-top font-semibold text-gray-800 dark:text-gray-200">
+                        {session.talks !== undefined && session.talks !== null ? session.talks : (
+                          <span className="text-gray-400 dark:text-gray-500 text-xs">—</span>
+                        )}
+                      </td>
+
                       {/* Category */}
                       <td className="py-3.5 px-4 w-36 min-w-[120px] whitespace-nowrap align-top">
                         {session.category && session.category.trim() ? (
@@ -945,7 +990,7 @@ export default function SchedulesPage() {
                       </td>
 
                       {/* Actions */}
-                      <td className="py-3.5 px-4 w-36 text-center whitespace-nowrap align-top">
+                      <td className="py-3.5 px-4 w-44 text-center whitespace-nowrap align-top">
                         <div className="inline-flex items-center gap-1.5 justify-center">
                           <button
                             type="button"
@@ -976,6 +1021,18 @@ export default function SchedulesPage() {
                             aria-label={`View feedback for session #${session.id}`}
                           >
                             <FeedbackIcon className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setOtpSession(session)}
+                            className="p-1.5 text-xs font-semibold text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-100 dark:hover:bg-amber-900/50 rounded-lg border border-amber-200 dark:border-amber-800 transition-colors cursor-pointer inline-flex items-center justify-center"
+                            data-tooltip="Attendance Code"
+                            aria-label={`Generate attendance code for session #${session.id}`}
+                          >
+                            <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                              <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
+                              <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
+                            </svg>
                           </button>
                           <button
                             type="button"
@@ -1150,6 +1207,38 @@ export default function SchedulesPage() {
                       value={room}
                       onChange={(e) => setRoom(e.target.value)}
                       placeholder="e.g. Hall A, Main Auditorium"
+                      className="w-full px-4 py-2.5 text-xs sm:text-sm border border-gray-200 dark:border-gray-700 rounded-xl bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:border-[#AA2D7B] focus:ring-2 focus:ring-[#AA2D7B]/20 transition-all shadow-2xs"
+                    />
+                  </div>
+                </div>
+
+                {/* Section 4b: Day & Talks */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 sm:gap-6">
+                  <div>
+                    <label className="block text-xs sm:text-sm font-semibold text-gray-700 dark:text-gray-300 mb-1.5">
+                      Conference Day
+                    </label>
+                    <input
+                      type="number"
+                      min={1}
+                      step={1}
+                      value={day}
+                      onChange={(e) => setDay(e.target.value)}
+                      placeholder="e.g. 1"
+                      className="w-full px-4 py-2.5 text-xs sm:text-sm border border-gray-200 dark:border-gray-700 rounded-xl bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:border-[#AA2D7B] focus:ring-2 focus:ring-[#AA2D7B]/20 transition-all shadow-2xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs sm:text-sm font-semibold text-gray-700 dark:text-gray-300 mb-1.5">
+                      Number of Talks
+                    </label>
+                    <input
+                      type="number"
+                      min={0}
+                      step={1}
+                      value={talks}
+                      onChange={(e) => setTalks(e.target.value)}
+                      placeholder="e.g. 5"
                       className="w-full px-4 py-2.5 text-xs sm:text-sm border border-gray-200 dark:border-gray-700 rounded-xl bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:border-[#AA2D7B] focus:ring-2 focus:ring-[#AA2D7B]/20 transition-all shadow-2xs"
                     />
                   </div>
@@ -1339,6 +1428,21 @@ export default function SchedulesPage() {
                   </div>
                 </div>
 
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="p-3 bg-gray-50 dark:bg-gray-800/60 rounded-xl border border-gray-200 dark:border-gray-700">
+                    <span className="text-[10px] text-gray-400 uppercase font-semibold">Day</span>
+                    <div className="font-semibold text-gray-800 dark:text-gray-200 text-xs mt-0.5">
+                      {selectedSession.day !== undefined && selectedSession.day !== null ? `Day ${selectedSession.day}` : "—"}
+                    </div>
+                  </div>
+                  <div className="p-3 bg-gray-50 dark:bg-gray-800/60 rounded-xl border border-gray-200 dark:border-gray-700">
+                    <span className="text-[10px] text-gray-400 uppercase font-semibold">Talks</span>
+                    <div className="font-semibold text-gray-800 dark:text-gray-200 text-xs mt-0.5">
+                      {selectedSession.talks !== undefined && selectedSession.talks !== null ? selectedSession.talks : "—"}
+                    </div>
+                  </div>
+                </div>
+
                 <div className="p-3 bg-gray-50 dark:bg-gray-800/60 rounded-xl border border-gray-200 dark:border-gray-700">
                   <span className="text-[10px] text-gray-400 uppercase font-semibold">Venue & Hall</span>
                   <div className="font-medium text-gray-700 dark:text-gray-300 text-xs mt-0.5">
@@ -1409,6 +1513,13 @@ export default function SchedulesPage() {
             </div>
           </div>
         </div>
+      )}
+      {/* Attendance Code (OTP) Modal */}
+      {otpSession && (
+        <AttendanceOtpModal
+          session={{ id: otpSession.id, title: otpSession.title }}
+          onClose={() => setOtpSession(null)}
+        />
       )}
     </>
   );
