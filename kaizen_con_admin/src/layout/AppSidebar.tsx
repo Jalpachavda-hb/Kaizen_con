@@ -20,6 +20,7 @@ import {
   ModerationIcon,
   BlockedContentIcon,
   BlockedUserIcon,
+  ExhibitorsIcon,
 } from "../icons/conferenceIcons";
 
 import logoUrl from "../assets/images/logokaizecon.png";
@@ -77,6 +78,12 @@ const conferenceNavSections: NavSection[] = [
         path: "/delegates",
         aliases: ["/conference/delegates"],
         icon: <DelegatesIcon className="w-5 h-5" />,
+      },
+      {
+        name: "Exhibitors",
+        path: "/exhibitors",
+        aliases: ["/conference/exhibitors"],
+        icon: <ExhibitorsIcon className="w-5 h-5" />,
       },
       {
         name: "Ban / Unban",

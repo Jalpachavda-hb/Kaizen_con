@@ -15,6 +15,7 @@ export const Base_url = `${API_BASE_URL}/`;
 export const API_ENDPOINTS = {
   ADMIN_LOGIN: `${API_BASE_URL}/admin_login`, 
   SPEAKERS: `${API_BASE_URL}/speakers`,
+  EXHIBITOR_COMPANY: `${API_BASE_URL}/exibutor_company`,
   SCHEDULES: `${API_BASE_URL}/schedules`,
   DELEGATES: `${API_BASE_URL}/delegates`,
   SESSIONS: `${API_BASE_URL}/sessions`,
@@ -519,6 +520,89 @@ export const deleteSpeaker = async (speakerId) => {
     return data;
   } catch (error) {
     console.error('Error in deleteSpeaker API:', error);
+    throw error;
+  }
+};
+
+/**
+ * Exhibitor Companies API
+ * GET    /api/exibutor_company?id=        -> list (or single when id given)
+ * POST   /api/exibutor_company            -> create / update (multipart; send id to update)
+ * DELETE /api/exibutor_company/{company_id}
+ * type is one of: "first" | "second" | "third" | "fourth"
+ */
+const parseExhibitorError = (data, fallback) => {
+  if (data) {
+    if (typeof data.detail === 'string') return data.detail;
+    if (Array.isArray(data.detail)) return data.detail.map((d) => d.msg || JSON.stringify(d)).join(', ');
+    if (data.message) return data.message;
+  }
+  return fallback;
+};
+
+const exhibitorRequest = async (url, options, fallbackError) => {
+  const response = await fetch(url, {
+    ...options,
+    headers: { Accept: 'application/json', ...(options.headers || {}) },
+  });
+  const data = await response.json().catch(() => null);
+  if (!response.ok) {
+    const error = new Error(parseExhibitorError(data, `${fallbackError} (status ${response.status})`));
+    error.status = response.status;
+    error.data = data;
+    throw error;
+  }
+  return data;
+};
+
+export const getExhibitorCompanies = async (id) => {
+  const url = id !== undefined && id !== null && id !== ''
+    ? `${API_ENDPOINTS.EXHIBITOR_COMPANY}?id=${encodeURIComponent(id)}`
+    : API_ENDPOINTS.EXHIBITOR_COMPANY;
+  try {
+    return await exhibitorRequest(url, { method: 'GET' }, 'Failed to load exhibitor companies');
+  } catch (error) {
+    console.error('Error in getExhibitorCompanies API:', error);
+    throw error;
+  }
+};
+
+/**
+ * @param {{ id?: number|null, company_name?: string, website_link?: string,
+ *           description?: string, type?: string, logo?: File|null }} company
+ */
+export const saveExhibitorCompany = async (company) => {
+  const body = new FormData();
+  if (company.id !== undefined && company.id !== null && Number(company.id) > 0) {
+    body.append('id', String(company.id));
+  }
+  ['company_name', 'website_link', 'description', 'type'].forEach((key) => {
+    const value = company[key];
+    if (value !== undefined && value !== null) body.append(key, String(value));
+  });
+  if (company.logo instanceof File) body.append('logo', company.logo);
+
+  try {
+    return await exhibitorRequest(
+      API_ENDPOINTS.EXHIBITOR_COMPANY,
+      { method: 'POST', body },
+      'Failed to save exhibitor company'
+    );
+  } catch (error) {
+    console.error('Error in saveExhibitorCompany API:', error);
+    throw error;
+  }
+};
+
+export const deleteExhibitorCompany = async (companyId) => {
+  try {
+    return await exhibitorRequest(
+      `${API_ENDPOINTS.EXHIBITOR_COMPANY}/${encodeURIComponent(companyId)}`,
+      { method: 'DELETE' },
+      'Failed to delete exhibitor company'
+    );
+  } catch (error) {
+    console.error('Error in deleteExhibitorCompany API:', error);
     throw error;
   }
 };

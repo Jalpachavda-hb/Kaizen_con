@@ -596,3 +596,21 @@ export const StopIcon: React.FC<IconProps> = ({ className = "w-5 h-5" }) => (
 
 
 
+
+// Exhibitors - Building / Booth Icon
+export const ExhibitorsIcon: React.FC<IconProps> = ({ className = "w-5 h-5" }) => (
+  <svg
+    className={className}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.8"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+  >
+    <path d="M3 21h18" />
+    <path d="M5 21V7l7-4 7 4v14" />
+    <path d="M9 21v-5h6v5" />
+    <path d="M9 10h.01M15 10h.01M12 10h.01" />
+  </svg>
+);
