@@ -4,15 +4,13 @@ import { generateAttendanceOtp } from "../../api/ApiPath";
 /** valid_seconds limits from POST /api/attendance/otp. */
 const MIN_SECONDS = 10;
 const MAX_SECONDS = 14400;
-const DEFAULT_SECONDS = 900;
+const DEFAULT_SECONDS = 30;
 
 const PRESETS = [
+  { label: "10 sec", seconds: 10 },
+  { label: "20 sec", seconds: 20 },
   { label: "30 sec", seconds: 30 },
-  { label: "1 min", seconds: 60 },
-  { label: "5 min", seconds: 300 },
-  { label: "15 min", seconds: 900 },
-  { label: "30 min", seconds: 1800 },
-  { label: "1 hour", seconds: 3600 },
+  { label: "40 sec", seconds: 40 },
 ];
 
 interface AttendanceOtp {

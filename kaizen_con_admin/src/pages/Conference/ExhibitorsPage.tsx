@@ -23,10 +23,11 @@ export interface ExhibitorCompany {
 }
 
 const TYPE_OPTIONS: { value: ExhibitorType; label: string; badge: string }[] = [
-  { value: "first", label: "First", badge: "bg-[#faedf5] text-[#AA2D7B] border-[#f1c9e0]" },
-  { value: "second", label: "Second", badge: "bg-indigo-50 text-indigo-700 border-indigo-200" },
-  { value: "third", label: "Third", badge: "bg-amber-50 text-amber-700 border-amber-200" },
-  { value: "fourth", label: "Fourth", badge: "bg-emerald-50 text-emerald-700 border-emerald-200" },
+  // API values stay first..fourth; these are the sponsor tiers shown to admins.
+  { value: "first", label: "Solitaire", badge: "bg-sky-50 text-sky-700 border-sky-200" },
+  { value: "second", label: "Platinum", badge: "bg-slate-100 text-slate-700 border-slate-300" },
+  { value: "third", label: "Golden", badge: "bg-amber-50 text-amber-700 border-amber-300" },
+  { value: "fourth", label: "Silver", badge: "bg-gray-50 text-gray-600 border-gray-300" },
 ];
 
 const getTypeMeta = (type: string | null | undefined) =>
@@ -296,7 +297,7 @@ export default function ExhibitorsPage() {
               onChange={(e) => setTypeFilter(e.target.value as "" | ExhibitorType)}
               className="px-3 py-2 text-xs border border-gray-200 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-200 focus:outline-none focus:border-[#AA2D7B] cursor-pointer"
             >
-              <option value="">All types</option>
+              <option value="">All tiers</option>
               {TYPE_OPTIONS.map((t) => (
                 <option key={t.value} value={t.value}>
                   {t.label}
@@ -335,7 +336,7 @@ export default function ExhibitorsPage() {
                   <th className="py-3 px-4">Company Name</th>
                   <th className="py-3 px-4">Website</th>
                   <th className="py-3 px-4">Description</th>
-                  <th className="py-3 px-4 text-center">Type</th>
+                  <th className="py-3 px-4 text-center">Tier</th>
                   <th className="py-3 px-4 text-center">Actions</th>
                 </tr>
               </thead>
@@ -511,7 +512,7 @@ export default function ExhibitorsPage() {
                     />
                   </div>
                   <div>
-                    <label className="block font-semibold text-gray-700 dark:text-gray-300 mb-1">Type</label>
+                    <label className="block font-semibold text-gray-700 dark:text-gray-300 mb-1">Sponsor Tier</label>
                     <select
                       value={type}
                       onChange={(e) => setType(e.target.value as ExhibitorType)}
