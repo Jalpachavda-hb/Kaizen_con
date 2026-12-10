@@ -11,6 +11,7 @@ const navItems = [
   { id: 'about', label: 'About', href: '/about' },
   { id: 'programme', label: 'Programme', href: '/programme' },
   { id: 'faculty', label: 'Faculty', href: '/faculty' },
+  { id: 'exhibitors', label: 'Exhibitors', href: '/exhibitors' },
   { id: 'ai-experience', label: 'AI Experience', href: '/ai-experience' },
   { id: 'contact', label: 'Contact Us', href: '/contact' },
 ];
@@ -29,6 +30,8 @@ export default function Navbar() {
       return 'About';
     } else if (pathname === '/faculty' || pathname === '/speakers' || pathname === '/speaker') {
       return 'Faculty';
+    } else if (pathname === '/exhibitors' || pathname === '/exhibitor') {
+      return 'Exhibitors';
     } else if (pathname === '/ai-experience' || pathname === '/ai') {
       return 'AI Experience';
     } else if (pathname === '/') {
@@ -152,6 +155,11 @@ export default function Navbar() {
 
     if (href === '/faculty' || href === '/speakers' || href === '/speaker') {
       navigate('/faculty');
+      return;
+    }
+
+    if (href === '/exhibitors' || href === '/exhibitor') {
+      navigate('/exhibitors');
       return;
     }
 

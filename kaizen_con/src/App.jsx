@@ -8,6 +8,7 @@ import ScrollToTop from './components/Common/ScrollToTop';
 import HomePage from './pages/HomePage';
 import ContactPage from './pages/ContactPage';
 import SpeakersPage from './pages/SpeakersPage';
+import ExhibitorsPage from './pages/ExhibitorsPage';
 import AboutPage from './pages/AboutPage';
 import AiExperiencePage from './pages/AiExperiencePage';
 import ProgrammePage from './pages/ProgrammePage';
@@ -35,6 +36,8 @@ function App() {
           <Route path="/faculty" element={<SpeakersPage />} />
           <Route path="/speakers" element={<SpeakersPage />} />
           <Route path="/speaker" element={<SpeakersPage />} />
+          <Route path="/exhibitors" element={<ExhibitorsPage />} />
+          <Route path="/exhibitor" element={<ExhibitorsPage />} />
           <Route path="/ai-experience" element={<AiExperiencePage />} />
           <Route path="/ai" element={<AiExperiencePage />} />
           <Route path="/kai" element={<AiExperiencePage />} />

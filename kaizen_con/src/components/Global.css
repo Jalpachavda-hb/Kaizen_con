@@ -285,8 +285,8 @@
 .kaizen-nav-link {
   display: inline-flex;
   align-items: center;
-  font-size: 1rem;
-  font-weight: 500;
+  font-size: 15px;
+  font-weight:450;
   color: var(--kz-purple-deep);
   text-decoration: none;
   padding: 6px 0 10px 0;
@@ -303,7 +303,7 @@
 /* Active Nav State */
 .kaizen-nav-link.active {
   color: var(--kz-pink-primary);
-  font-weight: 600;
+  font-weight: 500;
 }
 
 /* Full-width underline under the font of all menu items (Active & Hover) */

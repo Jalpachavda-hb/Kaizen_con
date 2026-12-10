@@ -110,6 +110,7 @@ export default function Footer() {
             <li><a href="/about" onClick={(e) => handleFooterNav(e, '/about')}>About KaizenCon</a></li>
             <li><a href="/programme" onClick={(e) => handleFooterNav(e, '/programme')}>Programme</a></li>
             <li><a href="/faculty" onClick={(e) => handleFooterNav(e, '/faculty')}>Faculty</a></li>
+            <li><a href="/exhibitors" onClick={(e) => handleFooterNav(e, '/exhibitors')}>Exhibitors</a></li>
                    
             <li><a href="/contact" onClick={(e) => handleFooterNav(e, '/contact')}>Contact Us</a></li>
 

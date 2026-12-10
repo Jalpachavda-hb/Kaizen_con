@@ -7,6 +7,7 @@ export const API_BASE_URL = `${BASE_URL}/api`;
 // API Endpoints
 export const API_ENDPOINTS = {
   SPEAKERS: `${API_BASE_URL}/speakers`,
+  EXHIBITOR_COMPANY: `${API_BASE_URL}/exibutor_company`,
 
   SCHEDULES: `${API_BASE_URL}/schedules`,
   KNOWLEDGE_CHAT: `${API_BASE_URL}/knowledge/chat`,
@@ -472,12 +473,47 @@ export const syncKnowledgeDb = async () => {
   }
 };
 
+/**
+ * Fetch exhibitor companies list (or single exhibitor by ID) from API
+ * Endpoint: GET /api/exibutor_company
+ *
+ * @param {number|string} [id] - Optional exhibitor company ID
+ * @returns {Promise<Object>} API response containing results array of exhibitor companies
+ */
+export const getExhibitorCompanies = async (id) => {
+  try {
+    const url =
+      id !== undefined && id !== null && id !== ''
+        ? `${API_ENDPOINTS.EXHIBITOR_COMPANY}?id=${encodeURIComponent(id)}`
+        : API_ENDPOINTS.EXHIBITOR_COMPANY;
+
+    const response = await fetch(url, {
+      method: 'GET',
+      headers: {
+        'Accept': 'application/json',
+      },
+    });
+
+    const data = await response.json().catch(() => null);
+
+    if (!response.ok) {
+      throw new Error(data?.detail || data?.message || `Failed to fetch exhibitors. HTTP status: ${response.status}`);
+    }
+
+    return data;
+  } catch (error) {
+    console.error('Error fetching exhibitors in getExhibitorCompanies:', error);
+    throw error;
+  }
+};
+
 export default {
   BASE_URL,
   API_BASE_URL,
   API_ENDPOINTS,
   getImageUrl,
   getSpeakers,
+  getExhibitorCompanies,
   getSchedules,
   askKnowledgeChat,
   getEmailAgentContacts,
