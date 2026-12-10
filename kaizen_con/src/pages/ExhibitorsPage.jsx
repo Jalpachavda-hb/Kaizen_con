@@ -122,7 +122,7 @@ export default function ExhibitorsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  // const [selectedTier, setSelectedTier] = useState('all');
+  const [selectedTier, setSelectedTier] = useState('all');
   const [brokenLogos, setBrokenLogos] = useState({});
   const [activeExhibitorId, setActiveExhibitorId] = useState(null);
 
@@ -202,7 +202,7 @@ export default function ExhibitorsPage() {
     setBrokenLogos((prev) => ({ ...prev, [id]: true }));
   }, []);
 
-  /* Tier filter state/tabs commented out per request
+  // Tier counts across all loaded exhibitors
   const tierCounts = useMemo(() => {
     const counts = { all: exhibitors.length };
     exhibitors.forEach((ex) => {
@@ -211,21 +211,31 @@ export default function ExhibitorsPage() {
     return counts;
   }, [exhibitors]);
 
+  // Show filter tabs for All and every exhibitor tier type
   const filterTabs = useMemo(() => {
     const tabs = [{ key: 'all', label: 'All', count: exhibitors.length }];
     TIER_DEFINITIONS.forEach((tier) => {
-      if ((tierCounts[tier.key] || 0) > 0) {
-        tabs.push({ key: tier.key, label: tier.label, count: tierCounts[tier.key] });
-      }
+      tabs.push({
+        key: tier.key,
+        label: tier.label,
+        count: tierCounts[tier.key] || 0,
+      });
     });
     if ((tierCounts.partner || 0) > 0) {
       tabs.push({ key: 'partner', label: 'Partners', count: tierCounts.partner });
     }
     return tabs;
   }, [exhibitors.length, tierCounts]);
-  */
 
-  const filteredExhibitors = exhibitors;
+  const filteredExhibitors = useMemo(() => {
+    if (selectedTier === 'all') return exhibitors;
+    return exhibitors.filter((ex) => ex.tierKey === selectedTier);
+  }, [exhibitors, selectedTier]);
+
+  const selectedTierLabel = useMemo(() => {
+    if (selectedTier === 'all') return 'All';
+    return filterTabs.find((t) => t.key === selectedTier)?.label || 'Selected';
+  }, [selectedTier, filterTabs]);
 
   const activeIndex = useMemo(
     () => filteredExhibitors.findIndex((ex) => ex.id === activeExhibitorId),
@@ -380,12 +390,9 @@ export default function ExhibitorsPage() {
       {/* 2. MAIN PAVILION SECTION */}
       <section className="kz-exh-main" data-tour="exhibitors-page" aria-label="Exhibitors Directory">
         <div className="kz-exh-container">
-          {/* Directory Header & Attractive Tier Switcher */}
+          {/* Right-Aligned Tier Filter Tabs */}
           {!loading && !error && exhibitors.length > 0 && (
             <div className="kz-exh-directory-head">
-             
-
-              {/* Tier filter dock commented out per request
               <div className="kz-exh-tier-dock" role="tablist" aria-label="Filter exhibitors by tier">
                 {filterTabs.map((tab) => {
                   const isActive = selectedTier === tab.key;
@@ -409,7 +416,6 @@ export default function ExhibitorsPage() {
                   );
                 })}
               </div>
-              */}
             </div>
           )}
 
@@ -448,6 +454,25 @@ export default function ExhibitorsPage() {
                 Our exhibition pavilion is currently being curated. Check back soon or reach out to
                 showcase your medical technology at KaizenCon 2027.
               </p>
+            </div>
+          ) : filteredExhibitors.length === 0 ? (
+            <div className="kz-exh-state-card">
+              <div className="kz-exh-state-icon-wrap" aria-hidden="true">
+                <LuBuilding2 size={26} />
+              </div>
+              <h2 className="kz-exh-state-title">
+                No {selectedTierLabel} exhibitors announced yet
+              </h2>
+              <p className="kz-exh-state-sub">
+                Check back soon for updates or explore all exhibiting companies at KaizenCon 2027.
+              </p>
+              <button
+                type="button"
+                onClick={() => setSelectedTier('all')}
+                className="kz-exh-retry-btn"
+              >
+                Show All Exhibitors
+              </button>
             </div>
           ) : (
             <div className="kz-exh-cards-grid">
