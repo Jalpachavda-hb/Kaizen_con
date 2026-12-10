@@ -47,7 +47,7 @@ export const API_ENDPOINTS = {
 const AUTH_TOKEN_KEY = 'ignito_auth_token';
 
 const isRealJwt = (value) => {
-  const token = typeof value === 'string' ? value.trim() : '';
+  const token = typeof value === 'string' ? value.trim() : '';  
   return Boolean(token) && !token.startsWith('kaizen_auth_');
 };
 

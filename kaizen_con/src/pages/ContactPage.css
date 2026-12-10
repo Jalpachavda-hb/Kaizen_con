@@ -35,8 +35,7 @@
 .kz-contact-hero-simple {
   position: relative;
   background: linear-gradient(135deg, #ffffff 0%, #fdf8fb 40%, #faf3f8 75%, #f7f1f9 100%);
-  padding: 40px 0 38px 0;
-  min-height: 195px;
+  padding: 26px 0 24px 0;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -113,21 +112,25 @@
 
 /* 2-Line Split Color Headline Matching Home Hero Exactly */
 .kz-contact-hero-headline {
-  font-family: 'Roboto', sans-serif;
-  font-size: clamp(2rem, 3.2vw, 3.2rem);
+  font-family: 'Roboto', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-size: clamp(1.6rem, 2.55vw, 2.55rem);
   font-weight: 800;
-  line-height: 1.15;
-  letter-spacing: -0.015em;
-  margin: 0 0 12px 0;
+  line-height: 1.18;
+  letter-spacing: -0.02em;
+  margin: 0 0 8px 0;
   display: flex;
-  flex-direction: column;
-  align-items: center;
+  flex-direction: row;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: baseline;
+  column-gap: 0.28em;
+  row-gap: 4px;
   text-align: center;
 }
 
 .kz-contact-hero-dark {
   color: #55355E;
-  display: block;
+  display: inline-block;
   text-align: center;
 }
 
@@ -139,14 +142,12 @@
   color: transparent;
   display: inline-block;
   text-align: center;
-  margin: 0 auto;
-  width: fit-content;
 }
 
 /* Subtitle matching Home Hero */
 .kz-contact-hero-subtitle {
-  font-family: 'Roboto', sans-serif;
-  font-size: 1.02rem;
+  font-family: 'Roboto', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-size: 1rem;
   font-weight: 400;
   line-height: 1.55;
   color: #6D5774;

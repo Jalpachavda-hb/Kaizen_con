@@ -5,6 +5,7 @@ import './FloatingChatbot.css';
 import chatbotImg from '../../assets/home/chatbot.png';
 import { askKnowledgeChat } from '../../Apipath';
 import useVoiceToText from '../../hooks/useVoiceToText';
+import ChatMessageContent from '../Common/ChatMessageContent';
 
 export default function FloatingChatbot() {
   const navigate = useNavigate();
@@ -194,7 +195,7 @@ export default function FloatingChatbot() {
                   </div>
                 )}
                 <div className="kz-floating-bubble">
-                  <p className="kz-bubble-text">{m.text}</p>
+                  <ChatMessageContent text={m.text} isUser={m.sender === 'user'} />
                   {m.sources && m.sources.length > 0 && (
                     <div className="kz-floating-sources">
                       <span className="kz-sources-label">Sources:</span>

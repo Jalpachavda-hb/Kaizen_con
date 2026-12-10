@@ -122,7 +122,7 @@ export default function ExhibitorsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  const [selectedTier, setSelectedTier] = useState('all');
+  const [selectedTier, setSelectedTier] = useState('solitaire');
   const [brokenLogos, setBrokenLogos] = useState({});
   const [activeExhibitorId, setActiveExhibitorId] = useState(null);
 
@@ -167,6 +167,11 @@ export default function ExhibitorsPage() {
       setError(null);
       const normalized = await loadExhibitorsList();
       setExhibitors(normalized);
+      if (normalized.length > 0) {
+        setSelectedTier((prev) =>
+          normalized.some((ex) => ex.tierKey === prev) ? prev : normalized[0].tierKey
+        );
+      }
       setBrokenLogos({});
     } catch (err) {
       console.error('Failed to load exhibitors:', err);
@@ -182,6 +187,11 @@ export default function ExhibitorsPage() {
       .then((normalized) => {
         if (cancelled) return;
         setExhibitors(normalized);
+        if (normalized.length > 0) {
+          setSelectedTier((prev) =>
+            normalized.some((ex) => ex.tierKey === prev) ? prev : normalized[0].tierKey
+          );
+        }
         setBrokenLogos({});
         setError(null);
       })
@@ -204,38 +214,40 @@ export default function ExhibitorsPage() {
 
   // Tier counts across all loaded exhibitors
   const tierCounts = useMemo(() => {
-    const counts = { all: exhibitors.length };
+    const counts = {};
     exhibitors.forEach((ex) => {
       counts[ex.tierKey] = (counts[ex.tierKey] || 0) + 1;
     });
     return counts;
   }, [exhibitors]);
 
-  // Show filter tabs for All and every exhibitor tier type
+  // Show filter tabs for every exhibitor tier type (without "All")
   const filterTabs = useMemo(() => {
-    const tabs = [{ key: 'all', label: 'All', count: exhibitors.length }];
-    TIER_DEFINITIONS.forEach((tier) => {
-      tabs.push({
-        key: tier.key,
-        label: tier.label,
-        count: tierCounts[tier.key] || 0,
-      });
-    });
+    const tabs = TIER_DEFINITIONS.map((tier) => ({
+      key: tier.key,
+      label: tier.label,
+      count: tierCounts[tier.key] || 0,
+    }));
     if ((tierCounts.partner || 0) > 0) {
       tabs.push({ key: 'partner', label: 'Partners', count: tierCounts.partner });
     }
     return tabs;
-  }, [exhibitors.length, tierCounts]);
+  }, [tierCounts]);
 
-  const filteredExhibitors = useMemo(() => {
-    if (selectedTier === 'all') return exhibitors;
-    return exhibitors.filter((ex) => ex.tierKey === selectedTier);
-  }, [exhibitors, selectedTier]);
+  const filteredExhibitors = useMemo(
+    () => exhibitors.filter((ex) => ex.tierKey === selectedTier),
+    [exhibitors, selectedTier]
+  );
 
-  const selectedTierLabel = useMemo(() => {
-    if (selectedTier === 'all') return 'All';
-    return filterTabs.find((t) => t.key === selectedTier)?.label || 'Selected';
-  }, [selectedTier, filterTabs]);
+  const selectedTierLabel = useMemo(
+    () => filterTabs.find((t) => t.key === selectedTier)?.label || 'Selected',
+    [selectedTier, filterTabs]
+  );
+
+  const firstPopulatedTab = useMemo(
+    () => filterTabs.find((t) => t.count > 0) || null,
+    [filterTabs]
+  );
 
   const activeIndex = useMemo(
     () => filteredExhibitors.findIndex((ex) => ex.id === activeExhibitorId),
@@ -375,7 +387,6 @@ export default function ExhibitorsPage() {
       <section className="kz-exh-hero" aria-label="Exhibitors and Partners Hero">
         <div className="kz-exh-hero-backdrop" aria-hidden="true" />
         <div className="kz-exh-container kz-exh-hero-inner">
-          <span className="kz-exh-hero-pill">OFFICIAL EXHIBITION PAVILION</span>
           <h1 className="kz-exh-hero-title">
             <span className="kz-exh-hero-purple">Exhibitors &amp; Partners,</span>
             <span className="kz-exh-hero-magenta">powering surgical intelligence.</span>
@@ -390,9 +401,17 @@ export default function ExhibitorsPage() {
       {/* 2. MAIN PAVILION SECTION */}
       <section className="kz-exh-main" data-tour="exhibitors-page" aria-label="Exhibitors Directory">
         <div className="kz-exh-container">
-          {/* Right-Aligned Tier Filter Tabs */}
+          {/* Directory Header (Title, Subtitle & Tier Filter Tabs) */}
           {!loading && !error && exhibitors.length > 0 && (
             <div className="kz-exh-directory-head">
+              <div className="kz-exh-directory-titles">
+                <span className="kz-exh-directory-eyebrow">EXHIBITION PAVILION</span>
+                <h2 className="kz-exh-directory-title">Featured Exhibitors &amp; Partners</h2>
+                <p className="kz-exh-directory-subtitle">
+                  Discover MedTech, surgical robotics, and clinical AI innovators showcasing at KaizenCon 2027.
+                </p>
+              </div>
+
               <div className="kz-exh-tier-dock" role="tablist" aria-label="Filter exhibitors by tier">
                 {filterTabs.map((tab) => {
                   const isActive = selectedTier === tab.key;
@@ -403,13 +422,9 @@ export default function ExhibitorsPage() {
                       role="tab"
                       aria-selected={isActive}
                       onClick={() => setSelectedTier(tab.key)}
-                      className={`kz-exh-dock-btn ${isActive ? 'is-active' : ''} ${
-                        tab.key !== 'all' ? `kz-exh-dock-${tab.key}` : ''
-                      }`}
+                      className={`kz-exh-dock-btn ${isActive ? 'is-active' : ''} kz-exh-dock-${tab.key}`}
                     >
-                      {tab.key !== 'all' && (
-                        <TierEmblem tierKey={tab.key} className="kz-exh-dock-icon" />
-                      )}
+                      <TierEmblem tierKey={tab.key} className="kz-exh-dock-icon" />
                       <span>{tab.label}</span>
                       <span className="kz-exh-dock-badge">{tab.count}</span>
                     </button>
@@ -464,16 +479,18 @@ export default function ExhibitorsPage() {
                 No {selectedTierLabel} exhibitors announced yet
               </h2>
               <p className="kz-exh-state-sub">
-                Check back soon for updates or explore all exhibiting companies at KaizenCon 2027.
+                Check back soon for updates or explore other exhibiting tiers at KaizenCon 2027.
               </p>
-              <button
-                type="button"
-                onClick={() => setSelectedTier('all')}
-                className="kz-exh-retry-btn"
-              >
-                Show All Exhibitors
-              </button>
-            </div>
+              {firstPopulatedTab && (
+                <button
+                  type="button"
+                  onClick={() => setSelectedTier(firstPopulatedTab.key)}
+                  className="kz-exh-retry-btn"
+                >
+                  View {firstPopulatedTab.label} Exhibitors
+                </button>
+              )}
+{/*  */}            </div>
           ) : (
             <div className="kz-exh-cards-grid">
               {filteredExhibitors.map((ex) => renderExhibitorCard(ex))}

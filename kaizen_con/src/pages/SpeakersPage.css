@@ -37,8 +37,7 @@
 .kz-spk-hero-section {
   position: relative;
   background: linear-gradient(135deg, #ffffff 0%, #fdf8fb 40%, #faf3f8 75%, #f7f1f9 100%);
-  padding: 40px 0 38px 0;
-  min-height: 195px;
+  padding: 26px 0 24px 0;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -57,43 +56,47 @@
 }
 
 .kz-spk-pill-badge-wrap {
-  margin-bottom: 18px;
+  margin-bottom: 10px;
 }
 
-/* Pill tag style matching user's EXPERT FACULTY & FEATURED FACULTY */
+/* Pill tag style matching unified section badge */
 .kz-spk-pill-badge {
   display: inline-flex;
   align-items: center;
   background-color: #FDF0F6;
   border: 1px solid rgba(216, 90, 154, 0.35);
   color: #B8387A;
-  font-family: 'Roboto', sans-serif;
+  font-family: 'Roboto', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   font-size: 0.72rem;
   font-weight: 700;
-  letter-spacing: 1.8px;
+  letter-spacing: 1.6px;
   text-transform: uppercase;
-  padding: 5px 16px;
+  padding: 5px 15px;
   border-radius: 9999px;
   box-shadow: 0 2px 8px rgba(184, 56, 122, 0.06);
 }
 
-/* Large Split-Color Headline matching Home Hero Typography */
+/* Large Split-Color Headline matching unified hero typography */
 .kz-spk-hero-headline {
-  font-family: 'Roboto', sans-serif;
-  font-size: clamp(2rem, 3.2vw, 3.2rem);
+  font-family: 'Roboto', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-size: clamp(1.6rem, 2.55vw, 2.55rem);
   font-weight: 800;
-  line-height: 1.15;
-  letter-spacing: -0.015em;
-  margin: 0 0 12px 0;
+  line-height: 1.18;
+  letter-spacing: -0.02em;
+  margin: 0 0 8px 0;
   display: flex;
-  flex-direction: column;
-  align-items: center;
+  flex-direction: row;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: baseline;
+  column-gap: 0.28em;
+  row-gap: 4px;
   text-align: center;
 }
 
 .kz-spk-hero-purple {
   color: #55355E;
-  display: block;
+  display: inline-block;
   text-align: center;
 }
 
@@ -105,13 +108,12 @@
   color: transparent;
   display: inline-block;
   text-align: center;
-  width: fit-content;
 }
 
-/* Hero Subtitle matching Home Hero */
+/* Hero Subtitle matching unified hero */
 .kz-spk-hero-subtitle {
-  font-family: 'Roboto', sans-serif;
-  font-size: 1.02rem;
+  font-family: 'Roboto', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-size: 1rem;
   font-weight: 400;
   line-height: 1.55;
   color: #6D5774;
@@ -156,16 +158,17 @@
    2. SECTION HEADER (Matches Image 2)
    ---------------------------------------------------- */
 .kz-spk-main-section {
-  padding: 48px 0 80px;
+  padding: 24px 0 56px;
 }
 
 .kz-spk-section-header {
-  margin-bottom: 34px;
+  margin-bottom: 24px;
 }
 
 .kz-spk-section-title {
-  font-size: clamp(1.85rem, 3.2vw, 2.45rem);
-  font-weight: 850;
+  font-family: 'Roboto', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-size: clamp(1.75rem, 2.5vw, 2.25rem);
+  font-weight: 800;
   background: linear-gradient(135deg, #35163D 0%, #7E2861 45%, #C23880 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
@@ -173,8 +176,18 @@
   color: transparent;
   display: inline-block;
   letter-spacing: -0.02em;
-  margin: 10px 0 0 0;
-  line-height: 1.24;
+  margin: 0 0 6px 0;
+  line-height: 1.2;
+}
+
+.kz-spk-section-subtitle {
+  font-family: 'Roboto', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-size: 0.98rem;
+  font-weight: 400;
+  line-height: 1.55;
+  color: #6D5774;
+  margin: 0;
+  max-width: 760px;
 }
 
 /* ----------------------------------------------------
@@ -183,8 +196,8 @@
 .kz-spk-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 32px;
-  margin-bottom: 64px;
+  gap: 22px;
+  margin-bottom: 36px;
 }
 
 @media (max-width: 1100px) {

@@ -317,6 +317,7 @@
 }
 
 .kz-msg-bot .kz-floating-bubble {
+  max-width: 88%;
   background: #ffffff;
   color: #2D1432;
   border-bottom-left-radius: 4px;

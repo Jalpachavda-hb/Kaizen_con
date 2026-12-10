@@ -1,0 +1,114 @@
+.kz-chat-formatted {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.kz-chat-paragraph {
+  margin: 0;
+  line-height: 1.52;
+}
+
+.kz-chat-list {
+  margin: 2px 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  line-height: 1.48;
+}
+
+.kz-chat-list li {
+  margin: 0;
+}
+
+/* Structured Schedule Formatting */
+.kz-chat-schedule-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid rgba(85, 53, 94, 0.1);
+}
+
+.kz-chat-schedule-intro {
+  margin: 0;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: #4a2155;
+  line-height: 1.42;
+}
+
+.kz-chat-schedule-count {
+  flex-shrink: 0;
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: #b8387a;
+  background: #fdf0f6;
+  border: 1px solid rgba(216, 90, 154, 0.3);
+  border-radius: 999px;
+  padding: 2px 8px;
+  white-space: nowrap;
+}
+
+.kz-chat-schedule-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  max-height: 290px;
+  overflow-y: auto;
+  padding-right: 3px;
+}
+
+.kz-chat-schedule-list::-webkit-scrollbar {
+  width: 4px;
+}
+
+.kz-chat-schedule-list::-webkit-scrollbar-thumb {
+  background: rgba(170, 45, 123, 0.25);
+  border-radius: 9999px;
+}
+
+.kz-chat-schedule-item {
+  background: #faf6fb;
+  border: 1px solid rgba(85, 53, 94, 0.1);
+  border-left: 3px solid #aa2d7b;
+  border-radius: 10px;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.kz-chat-schedule-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.kz-chat-schedule-time {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #8e2463;
+  letter-spacing: 0.01em;
+}
+
+.kz-chat-schedule-venue {
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: #55355e;
+  background: #ffffff;
+  border: 1px solid rgba(85, 53, 94, 0.14);
+  border-radius: 999px;
+  padding: 1px 7px;
+}
+
+.kz-chat-schedule-title {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: #2d1432;
+  line-height: 1.38;
+}

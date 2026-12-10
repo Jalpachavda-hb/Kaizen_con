@@ -2,6 +2,7 @@ import React, { useState, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import './AiExperiencePage.css';
 import { askKnowledgeChat } from '../Apipath';
+import ChatMessageContent from '../components/Common/ChatMessageContent';
 
 // Preset queries for Section 02 AI Assistant
 const ASSISTANT_PRESETS = [
@@ -345,7 +346,7 @@ export default function AiExperiencePage() {
           <div className="kz-ai-section-header">
             <span className="kz-section-badge">01 — AI PERSONALIZATION</span>
             <h2 className="kz-section-heading">
-              <span className="kz-head-dark">Your programme,</span><br />
+              <span className="kz-head-dark">Your programme,</span>{' '}
               <span className="kz-head-magenta">curated by AI</span>
             </h2>
             <p className="kz-section-lead">
@@ -497,7 +498,7 @@ export default function AiExperiencePage() {
           <div className="kz-ai-section-header">
             <span className="kz-section-badge">02 — AI CONFERENCE ASSISTANT</span>
             <h2 className="kz-section-heading">
-              <span className="kz-head-dark">Ask anything.</span><br />
+              <span className="kz-head-dark">Ask anything.</span>{' '}
               <span className="kz-head-magenta">Get conference intelligence.</span>
             </h2>
             <p className="kz-section-lead">
@@ -554,7 +555,7 @@ export default function AiExperiencePage() {
                   )}
 
                   <div className="kz-chat-bubble">
-                    <p className="kz-bubble-text">{msg.text}</p>
+                    <ChatMessageContent text={msg.text} isUser={msg.sender === 'user'} />
 
                     {/* Verified Session Cards if returned by AI */}
                     {msg.sessions && msg.sessions.length > 0 && (
@@ -628,7 +629,7 @@ export default function AiExperiencePage() {
           <div className="kz-ai-section-header">
             <span className="kz-section-badge">03 — LIVE Q&amp;A INTELLIGENCE</span>
             <h2 className="kz-section-heading">
-              <span className="kz-head-dark">The room,</span><br />
+              <span className="kz-head-dark">The room,</span>{' '}
               <span className="kz-head-magenta">made intelligent</span>
             </h2>
             <p className="kz-section-lead">
@@ -761,7 +762,7 @@ export default function AiExperiencePage() {
           <div className="kz-ai-section-header">
             <span className="kz-section-badge">04 — AI PERSPECTIVE COMPARISON</span>
             <h2 className="kz-section-heading">
-              <span className="kz-head-dark">Three AI perspectives.</span><br />
+              <span className="kz-head-dark">Three AI perspectives.</span>{' '}
               <span className="kz-head-magenta">One human verdict.</span>
             </h2>
             <p className="kz-section-lead">
@@ -891,7 +892,7 @@ export default function AiExperiencePage() {
           <div className="kz-ai-section-header">
             <span className="kz-section-badge">05 — CONFERENCE KNOWLEDGE</span>
             <h2 className="kz-section-heading">
-              <span className="kz-head-dark">Every session.</span><br />
+              <span className="kz-head-dark">Every session.</span>{' '}
               <span className="kz-head-magenta">Permanently searchable.</span>
             </h2>
             <p className="kz-section-lead">

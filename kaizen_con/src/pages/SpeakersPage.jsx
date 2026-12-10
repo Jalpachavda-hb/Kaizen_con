@@ -157,6 +157,9 @@ export default function SpeakersPage() {
               <span className="kz-spk-pill-badge">FACULTY</span>
             </div>
             <h2 className="kz-spk-section-title">Keynote &amp; featured faculty</h2>
+            <p className="kz-spk-section-subtitle">
+              Explore our distinguished national and international surgeons, clinicians, and AI thought leaders.
+            </p>
           </div>
 
           {/* ----------------------------------------------------

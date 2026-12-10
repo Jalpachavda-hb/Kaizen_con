@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { FaHandshake } from 'react-icons/fa6';
-import connectBg from '../assets/home/connect_bg.jpg';
+
 import ConferenceVenue from '../components/Home/ConferenceVenue';
 import './ContactPage.css';
 
@@ -300,11 +300,7 @@ export default function ContactPage() {
             <div className="kz-contact-sidebar-column">
               <div className="kz-connect-sidebar-card">
                 {/* Background Office Plant Image */}
-                <div 
-                  className="kz-connect-bg-img"
-                  style={{ backgroundImage: `url(${connectBg})` }}
-                  aria-hidden="true"
-                />
+               
 
                 {/* Decorative Top-Right Ribbon */}
                 <div className="kz-connect-ribbon" aria-hidden="true">

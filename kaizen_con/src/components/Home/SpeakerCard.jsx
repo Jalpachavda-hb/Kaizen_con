@@ -5,13 +5,13 @@ import './SpeakerCard.css';
  * Reusable Faculty / Speaker Card Component
  * Pixel-accurate implementation matching KaizenCon design:
  * - Rounded white card with soft shadow and subtle border
+ * - Top-right sessions count badge
  * - Circular avatar with rich purple border ring
  * - Vertical divider line between avatar and name/role
  * - Faculty name in bold purple and designation in neutral slate
  * - Horizontal dividers
  * - "SESSION TOPIC" section with vertical purple accent bar and right arrow
- * - Outline calendar icon with real session count
- * - Real bio text paragraph
+ * - 2-line clamped bio text paragraph with ellipsis
  */
 export default function SpeakerCard({
   id,
@@ -63,6 +63,30 @@ export default function SpeakerCard({
       tabIndex={0}
       aria-label={`View details for ${name}`}
     >
+      {/* Top-Right Sessions Badge */}
+      {sessions && (
+        <span className="kz-faculty-sessions-badge" title={sessions}>
+          <svg
+            className="kz-faculty-calendar-icon"
+            width="13"
+            height="13"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.1"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+            <line x1="16" y1="2" x2="16" y2="6" />
+            <line x1="8" y1="2" x2="8" y2="6" />
+            <line x1="3" y1="10" x2="21" y2="10" />
+          </svg>
+          <span>{sessions}</span>
+        </span>
+      )}
+
       {/* 1. TOP ROW: AVATAR + VERTICAL DIVIDER + NAME & DESIGNATION */}
       <div className="kz-faculty-header">
         <div className="kz-faculty-avatar-ring">
@@ -124,36 +148,14 @@ export default function SpeakerCard({
         </span>
       </div>
 
-      {/* Horizontal Divider */}
-      <div className="kz-faculty-divider" aria-hidden="true" />
-
-      {/* 3. SESSIONS COUNT */}
-      <div className="kz-faculty-sessions-row">
-        <svg
-          className="kz-faculty-calendar-icon"
-          width="17"
-          height="17"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-        >
-          <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
-          <line x1="16" y1="2" x2="16" y2="6" />
-          <line x1="8" y1="2" x2="8" y2="6" />
-          <line x1="3" y1="10" x2="21" y2="10" />
-        </svg>
-        <span>{sessions}</span>
-      </div>
-
-      {/* 4. BIO PARAGRAPH */}
+      {/* 3. BIO PARAGRAPH (2 lines max with ellipsis) */}
       {bio && (
-        <p className="kz-faculty-bio" title={bio}>
-          {bio}
-        </p>
+        <>
+          <div className="kz-faculty-divider" aria-hidden="true" />
+          <p className="kz-faculty-bio" title={bio}>
+            {bio}
+          </p>
+        </>
       )}
     </article>
   );
