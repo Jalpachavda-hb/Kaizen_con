@@ -20,6 +20,8 @@ export const API_ENDPOINTS = {
   ATTENDANCE_TOP_DELEGATES: `${API_BASE_URL}/attendance/top-delegates`,
   SCHEDULES: `${API_BASE_URL}/schedules`,
   DELEGATES: `${API_BASE_URL}/delegates`,
+  DELEGATES_SYNC: `${API_BASE_URL}/delegates/sync`,
+  DELEGATES_SYNC_DIFFERENCES: `${API_BASE_URL}/delegates/sync/differences`,
   SESSIONS: `${API_BASE_URL}/sessions`,
   EMAIL_AGENT_CONTACTS: `${BASE_URL}/api/v1/email-agent/contacts`,
   EMAIL_AGENT_CAMPAIGNS: `${BASE_URL}/api/v1/email-agent/campaigns`,
@@ -605,6 +607,46 @@ export const deleteExhibitorCompany = async (companyId) => {
     );
   } catch (error) {
     console.error('Error in deleteExhibitorCompany API:', error);
+    throw error;
+  }
+};
+
+/**
+ * Delegate Sync API
+ * POST /api/delegates/sync              -> pulls new source registrations into delegates
+ *      { success, inserted, already_present, adopted, skipped }
+ * GET  /api/delegates/sync/differences  -> compares live registrations with saved delegates
+ *
+ * Both accept an optional `X-Admin-Key` header; it is sent only when a key is given.
+ */
+const delegateSyncHeaders = (adminKey) => {
+  const headers = bearerHeaders();
+  if (adminKey) headers['X-Admin-Key'] = adminKey;
+  return headers;
+};
+
+export const syncDelegates = async (adminKey) => {
+  try {
+    return await apiJsonRequest(
+      API_ENDPOINTS.DELEGATES_SYNC,
+      { method: 'POST', headers: delegateSyncHeaders(adminKey) },
+      'Failed to sync delegates'
+    );
+  } catch (error) {
+    console.error('Error in syncDelegates API:', error);
+    throw error;
+  }
+};
+
+export const getDelegateSyncDifferences = async (adminKey) => {
+  try {
+    return await apiJsonRequest(
+      API_ENDPOINTS.DELEGATES_SYNC_DIFFERENCES,
+      { method: 'GET', headers: delegateSyncHeaders(adminKey) },
+      'Failed to load sync differences'
+    );
+  } catch (error) {
+    console.error('Error in getDelegateSyncDifferences API:', error);
     throw error;
   }
 };

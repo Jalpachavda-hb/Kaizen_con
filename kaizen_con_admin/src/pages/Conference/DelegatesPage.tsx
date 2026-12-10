@@ -3,7 +3,10 @@ import Swal from "sweetalert2";
 import PageMeta from "../../components/common/PageMeta";
 import { AdminPageContainer } from "../../components/common/AdminPageContainer";
 import { TablePagination } from "../../components/common/TablePagination";
-import { getDelegates, saveDelegate, deleteDelegate, BASE_URL } from "../../api/ApiPath";
+import { Link } from "react-router";
+import { getDelegates, saveDelegate, deleteDelegate, syncDelegates, BASE_URL } from "../../api/ApiPath";
+import { getModerationAdminKey, setModerationAdminKey } from "../../services/moderationAdminKey";
+import { ModalShell, btnPrimary, btnSecondary } from "../Moderation/ModerationUI";
 import { useToast } from "../../context/ToastContext";
 
 export interface Delegate {
@@ -190,6 +193,41 @@ export default function DelegatesPage() {
   useEffect(() => {
     fetchDelegatesData();
   }, []);
+
+  // POST /api/delegates/sync, then reload the table and show the sync summary.
+  const [syncing, setSyncing] = useState(false);
+  const [syncResult, setSyncResult] = useState<Record<string, unknown> | null>(null);
+
+  const runSync = async () => {
+    setSyncing(true);
+    try {
+      let res;
+      try {
+        res = await syncDelegates(getModerationAdminKey());
+      } catch (err: any) {
+        if (err?.status !== 401 && err?.status !== 403) throw err;
+        const { value: key } = await Swal.fire({
+          title: "Admin key required",
+          text: "Delegate sync needs the X-Admin-Key. It is kept in memory for this tab only.",
+          input: "password",
+          inputPlaceholder: "X-Admin-Key",
+          showCancelButton: true,
+          confirmButtonText: "Sync",
+          confirmButtonColor: "#AA2D7B",
+        });
+        if (!key) return;
+        setModerationAdminKey(String(key));
+        res = await syncDelegates(String(key).trim());
+      }
+      setSyncResult(res && typeof res === "object" ? res : { success: true });
+      await fetchDelegatesData({ silent: true });
+      toastSuccess("Delegates synced");
+    } catch (err: any) {
+      toastError(err?.message || "Failed to sync delegates");
+    } finally {
+      setSyncing(false);
+    }
+  };
 
   const setField = (key: keyof DelegateForm, value: string) => {
     setForm((prev) => ({ ...prev, [key]: value }));
@@ -547,14 +585,14 @@ export default function DelegatesPage() {
             </button>
             <button
               onClick={() => {
-                void fetchDelegatesData();
+                void runSync();
               }}
-              disabled={loading}
+              disabled={loading || syncing}
               className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-white bg-[#AA2D7B] hover:bg-[#D85A9A] rounded-lg shadow-xs transition-colors cursor-pointer disabled:opacity-50"
-              title="Refresh delegates"
+              title="Sync new registrations and refresh delegates"
             >
               <svg
-                className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`}
+                className={`w-3.5 h-3.5 ${loading || syncing ? "animate-spin" : ""}`}
                 fill="none"
                 viewBox="0 0 24 24"
                 stroke="currentColor"
@@ -566,7 +604,7 @@ export default function DelegatesPage() {
                   d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
                 />
               </svg>
-              {loading ? "Fetching..." : "Refresh "}
+              {syncing ? "Syncing..." : loading ? "Fetching..." : "Sync & Refresh"}
             </button>
           </div>
         }
@@ -1156,6 +1194,56 @@ export default function DelegatesPage() {
             </div>
           </div>
         </div>
+      )}
+
+      {/* Delegate Sync Result Modal */}
+      {syncResult && (
+        <ModalShell
+          title="Delegate Sync Complete"
+          subtitle="Result of syncing new source registrations into delegates."
+          onClose={() => setSyncResult(null)}
+          footer={
+            <>
+              <Link to="/delegate-sync-differences" className={btnSecondary} onClick={() => setSyncResult(null)}>
+                View Differences
+              </Link>
+              <button type="button" className={btnPrimary} onClick={() => setSyncResult(null)}>
+                Done
+              </button>
+            </>
+          }
+        >
+          <div className="mb-4">
+            {syncResult.success === false ? (
+              <span className="inline-flex px-2.5 py-1 rounded-full text-[11px] font-semibold bg-rose-50 text-rose-700 border border-rose-200">
+                Sync reported a failure
+              </span>
+            ) : (
+              <span className="inline-flex px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                Sync successful
+              </span>
+            )}
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            {[
+              { key: "inserted", label: "Inserted", hint: "New delegates added" },
+              { key: "already_present", label: "Already Present", hint: "Already in delegates" },
+              { key: "adopted", label: "Adopted", hint: "Existing records linked" },
+              { key: "skipped", label: "Skipped", hint: "Not imported" },
+            ].map(({ key, label, hint }) => (
+              <div key={key} className="p-3 rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-800/50">
+                <div className="text-[11px] font-semibold uppercase tracking-wider text-gray-500">{label}</div>
+                <div className="text-2xl font-bold text-[#55355E] dark:text-white mt-1">
+                  {typeof syncResult[key] === "number" || typeof syncResult[key] === "string" ? String(syncResult[key]) : "0"}
+                </div>
+                <div className="text-[11px] text-gray-400">{hint}</div>
+              </div>
+            ))}
+          </div>
+          {typeof syncResult.message === "string" && syncResult.message && (
+            <p className="mt-4 text-gray-600 dark:text-gray-300">{syncResult.message}</p>
+          )}
+        </ModalShell>
       )}
 
       {/* Quick QR Code Preview Modal */}

@@ -25,6 +25,7 @@ import ExhibitorsPage from "./pages/Conference/ExhibitorsPage";
 import TopDelegatesPage from "./pages/Conference/TopDelegatesPage";
 import DelegatesPage from "./pages/Conference/DelegatesPage";
 import DelegateBansPage from "./pages/Conference/DelegateBansPage";
+import DelegateSyncDifferencesPage from "./pages/Conference/DelegateSyncDifferencesPage";
 import UsersPage from "./pages/System/UsersPage";
 import GroupsPage from "./pages/System/GroupsPage";
 import SendToEmailPage from "./pages/AgentSettings/SendToEmailPage";
@@ -80,6 +81,8 @@ export default function App() {
               <Route path="/conference/delegates" element={<DelegatesPage />} />
               <Route path="/top-delegates" element={<TopDelegatesPage />} />
               <Route path="/conference/top-delegates" element={<TopDelegatesPage />} />
+              <Route path="/delegate-sync-differences" element={<DelegateSyncDifferencesPage />} />
+              <Route path="/conference/delegate-sync-differences" element={<DelegateSyncDifferencesPage />} />
               <Route path="/delegate-bans" element={<DelegateBansPage />} />
               <Route path="/conference/delegate-bans" element={<DelegateBansPage />} />
 
