@@ -35,34 +35,20 @@ export interface DiarizedTurn {
   audioEvents: string[];
 }
 
-const STORAGE_KEY = "elevenlabs_api_key";
+// Remove any key saved by the old in-page "API Key" form; keys come only from .env now.
+if (typeof window !== "undefined") {
+  try {
+    localStorage.removeItem("elevenlabs_api_key");
+  } catch {
+    // storage unavailable — nothing to clean
+  }
+}
 
 /**
- * Get ElevenLabs API Key from environment variables (.env) or localStorage
+ * ElevenLabs API key, read only from .env (VITE_ELEVENLABS_API_KEY).
  */
-export const getElevenLabsApiKey = (): string => {
-  const envKey = (
-    import.meta.env.VITE_ELEVENLABS_API_KEY ||
-    (import.meta.env as any).ELEVENLABS_API_KEY ||
-    ""
-  ).trim();
-  if (envKey) return envKey;
-
-  if (typeof window !== "undefined") {
-    const saved = localStorage.getItem(STORAGE_KEY);
-    if (saved && saved.trim()) return saved.trim();
-  }
-  return "";
-};
-
-/**
- * Save ElevenLabs API Key to localStorage
- */
-export const setElevenLabsApiKey = (key: string): void => {
-  if (typeof window !== "undefined") {
-    localStorage.setItem(STORAGE_KEY, key.trim());
-  }
-};
+export const getElevenLabsApiKey = (): string =>
+  (import.meta.env.VITE_ELEVENLABS_API_KEY || "").trim().replace(/^["']|["']$/g, "");
 
 /**
  * Format seconds into mm:ss or hh:mm:ss
@@ -198,7 +184,6 @@ export function groupWordsIntoSpeakerTurns(
 }
 
 export interface TranscribeOptions {
-  apiKey?: string;
   modelId?: string; // 'scribe_v1'
   languageCode?: string; // 'eng' or ''
   diarize?: boolean; // true
@@ -213,11 +198,11 @@ export async function transcribeAudio(
   audioData: Blob | File,
   options: TranscribeOptions = {}
 ): Promise<TranscriptionResponse> {
-  const apiKey = (options.apiKey || getElevenLabsApiKey()).trim();
+  const apiKey = getElevenLabsApiKey();
 
   if (!apiKey) {
     throw new Error(
-      "ElevenLabs API Key is missing. Please set your ELEVENLABS_API_KEY in the settings or .env file."
+      "ElevenLabs API key is missing. Set VITE_ELEVENLABS_API_KEY in kaizen_con_admin/.env and restart the dev server."
     );
   }
 
@@ -314,7 +299,7 @@ async function parseElevenLabsError(response: Response): Promise<ElevenLabsApiEr
   } else if (response.status === 401) {
     message = `Invalid ElevenLabs API key. ${message}`;
   } else if (rawStatus === "voice_not_found" || code === "voice_not_found") {
-    message = "The configured ElevenLabs voice ID does not exist or is not in your account's voice library.";
+    message = "The voice in VITE_ELEVENLABS_VOICE_ID does not exist or is not in your ElevenLabs voice library.";
     code = "voice_not_found";
   } else if (rawStatus === "quota_exceeded" || code === "quota_exceeded") {
     message = `ElevenLabs character quota exceeded. ${message}`;
@@ -337,8 +322,6 @@ export const getDefaultVoiceId = (): string =>
   (import.meta.env.VITE_ELEVENLABS_VOICE_ID || "").trim() || DEFAULT_TTS_VOICE_ID;
 
 export interface TextToSpeechOptions {
-  apiKey?: string;
-  voiceId?: string;
   modelId: TtsModelId;
   /** ISO 639-1 language code, e.g. "hi", "gu" */
   languageCode?: string;
@@ -350,9 +333,9 @@ export interface TextToSpeechOptions {
  * POST https://api.elevenlabs.io/v1/text-to-speech/{voice_id}
  */
 export async function textToSpeech(text: string, options: TextToSpeechOptions): Promise<Blob> {
-  const apiKey = (options.apiKey || getElevenLabsApiKey()).trim();
+  const apiKey = getElevenLabsApiKey();
   if (!apiKey) {
-    throw new ElevenLabsApiError("ElevenLabs API Key is missing.", 0, "missing_key");
+    throw new ElevenLabsApiError("ElevenLabs API key is missing. Set VITE_ELEVENLABS_API_KEY in kaizen_con_admin/.env and restart the dev server.", 0, "missing_key");
   }
   const clean = text.normalize("NFC").trim();
   if (!clean) {
@@ -367,9 +350,9 @@ export async function textToSpeech(text: string, options: TextToSpeechOptions): 
     );
   }
 
-  const voiceId = (options.voiceId || getDefaultVoiceId()).trim();
+  const voiceId = getDefaultVoiceId();
   if (!/^[A-Za-z0-9]{10,40}$/.test(voiceId)) {
-    throw new ElevenLabsApiError(`"${voiceId}" is not a valid ElevenLabs voice ID.`, 0, "voice_not_found");
+    throw new ElevenLabsApiError(`"${voiceId}" is not a valid ElevenLabs voice ID. Check VITE_ELEVENLABS_VOICE_ID in .env.`, 0, "voice_not_found");
   }
 
   const send = (includeLanguage: boolean) => {

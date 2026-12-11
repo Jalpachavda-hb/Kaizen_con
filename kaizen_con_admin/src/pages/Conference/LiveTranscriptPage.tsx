@@ -8,9 +8,7 @@ import {
   groupWordsIntoSpeakerTurns,
   formatTimestamp,
   getElevenLabsApiKey,
-  setElevenLabsApiKey,
   textToSpeech,
-  getDefaultVoiceId,
   TranscriptionResponse,
   DiarizedTurn,
 } from "../../services/elevenlabsService";
@@ -86,11 +84,6 @@ function encodeWAV(samples: Float32Array, sampleRate: number): Blob {
 export default function LiveTranscriptPage() {
   const { success, error: toastError, info } = useToast();
 
-  // API Key State (loaded strictly from .env or localStorage)
-  const [apiKey, setApiKeyState] = useState<string>(getElevenLabsApiKey());
-  const [showApiKeyModal, setShowApiKeyModal] = useState<boolean>(false);
-  const [tempApiKey, setTempApiKey] = useState<string>("");
-
   // Spoken language for transcription (drives Scribe + browser recognition)
   const [languageId, setLanguageId] = useState<string>("en");
   const languageRef = useRef(getLanguage("en"));
@@ -98,7 +91,6 @@ export default function LiveTranscriptPage() {
   // Text-to-Speech (ElevenLabs multilingual)
   const [ttsLangId, setTtsLangId] = useState<string>("en");
   const [ttsText, setTtsText] = useState<string>(getLanguage("en").sampleText);
-  const [ttsVoiceId, setTtsVoiceId] = useState<string>(getDefaultVoiceId());
   const [isGeneratingSpeech, setIsGeneratingSpeech] = useState<boolean>(false);
   const [ttsAudioUrl, setTtsAudioUrl] = useState<string | null>(null);
   const [ttsError, setTtsError] = useState<string | null>(null);
@@ -170,21 +162,12 @@ export default function LiveTranscriptPage() {
 
   // ElevenLabs Scribe live state
   const scribeEnabledRef = useRef<boolean>(false);
-  const scribeKeyRef = useRef<string>("");
   const scribeFailuresRef = useRef<number>(0);
 
   // Keep refs synchronized
   useEffect(() => {
     isRecordingRef.current = isRecording;
   }, [isRecording]);
-
-  // Sync API Key from environment on mount
-  useEffect(() => {
-    const key = getElevenLabsApiKey();
-    if (key && key !== apiKey) {
-      setApiKeyState(key);
-    }
-  }, []);
 
   // Auto-scroll the transcript to the newest words while recording
   useEffect(() => {
@@ -288,7 +271,6 @@ export default function LiveTranscriptPage() {
     };
 
     transcribeAudio(encodeWAV(merged, sr), {
-      apiKey: scribeKeyRef.current,
       modelId: "scribe_v1",
       diarize: false,
       tagAudioEvents: false,
@@ -426,7 +408,7 @@ export default function LiveTranscriptPage() {
         if (err === "not-allowed" || err === "service-not-allowed") {
           webSpeechDisabledRef.current = true;
           if (!scribeEnabledRef.current) {
-            toastError("Browser speech recognition was blocked. Allow microphone access or add an ElevenLabs API key.");
+            toastError("Browser speech recognition was blocked. Allow microphone access.");
           }
         } else if (err === "network") {
           webSpeechFailuresRef.current += 1;
@@ -435,7 +417,7 @@ export default function LiveTranscriptPage() {
             if (scribeEnabledRef.current) {
               info("Browser instant preview unavailable — words will appear from ElevenLabs Scribe after each pause.");
             } else {
-              toastError("Browser speech service is unreachable (network). Add an ElevenLabs API key to transcribe.");
+              toastError("Browser speech service is unreachable (network). Set VITE_ELEVENLABS_API_KEY in .env to use ElevenLabs Scribe.");
             }
           }
         }
@@ -463,9 +445,9 @@ export default function LiveTranscriptPage() {
     const hasWebSpeech = !!(
       (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition
     );
-    const key = (apiKey || getElevenLabsApiKey()).trim();
+    const key = getElevenLabsApiKey();
     if (!hasWebSpeech && !key) {
-      toastError("This browser has no live speech recognition. Add an ElevenLabs API key or use Chrome/Edge.");
+      toastError("This browser has no live speech recognition. Set VITE_ELEVENLABS_API_KEY in .env or use Chrome/Edge.");
       return;
     }
 
@@ -492,7 +474,6 @@ export default function LiveTranscriptPage() {
       zeroGain.connect(audioCtx.destination);
 
       // Reset all session state
-      scribeKeyRef.current = key;
       scribeEnabledRef.current = !!key;
       scribeFailuresRef.current = 0;
       webSpeechDisabledRef.current = false;
@@ -576,7 +557,7 @@ export default function LiveTranscriptPage() {
       info(
         key
           ? "Microphone active! Speak now — words appear live and are refined by ElevenLabs Scribe."
-          : "Microphone active (browser speech only — add an ElevenLabs key for Scribe accuracy)."
+          : "Microphone active (browser speech only — set VITE_ELEVENLABS_API_KEY in .env for Scribe accuracy)."
       );
     } catch (err: any) {
       console.error("Microphone access error:", err);
@@ -665,11 +646,8 @@ export default function LiveTranscriptPage() {
    * Transcribe Audio File / URL via ElevenLabs Scribe STT
    */
   const handleTranscribeBatch = async () => {
-    const currentKey = apiKey || getElevenLabsApiKey();
-    if (!currentKey) {
-      setTempApiKey("");
-      setShowApiKeyModal(true);
-      toastError("Please provide an ElevenLabs API Key to start transcription.");
+    if (!getElevenLabsApiKey()) {
+      toastError("ElevenLabs API key is missing. Set VITE_ELEVENLABS_API_KEY in .env and restart the dev server.");
       return;
     }
 
@@ -695,7 +673,6 @@ export default function LiveTranscriptPage() {
 
       info("Transcribing audio with ElevenLabs Scribe...");
       const response = await transcribeAudio(audioBlobToSend, {
-        apiKey: currentKey,
         modelId: "scribe_v1",
         diarize: false,
         tagAudioEvents: true,
@@ -730,15 +707,6 @@ export default function LiveTranscriptPage() {
     } finally {
       setIsTranscribing(false);
     }
-  };
-
-  // Save API Key modal handler
-  const handleSaveApiKey = () => {
-    const trimmed = tempApiKey.trim();
-    setElevenLabsApiKey(trimmed);
-    setApiKeyState(trimmed);
-    setShowApiKeyModal(false);
-    success("ElevenLabs API Key saved successfully!");
   };
 
   /**
@@ -785,11 +753,10 @@ export default function LiveTranscriptPage() {
   const handleGenerateSpeech = async () => {
     const lang = getLanguage(ttsLangId);
     if (!lang.ttsModel) return;
-    const key = (apiKey || getElevenLabsApiKey()).trim();
-    if (!key) {
-      setTempApiKey("");
-      setShowApiKeyModal(true);
-      toastError("Please provide an ElevenLabs API Key to generate speech.");
+    if (!getElevenLabsApiKey()) {
+      const msg = "ElevenLabs API key is missing. Set VITE_ELEVENLABS_API_KEY in .env and restart the dev server.";
+      setTtsError(msg);
+      toastError(msg);
       return;
     }
 
@@ -801,8 +768,6 @@ export default function LiveTranscriptPage() {
 
     try {
       const blob = await textToSpeech(ttsText, {
-        apiKey: key,
-        voiceId: ttsVoiceId,
         modelId: lang.ttsModel,
         languageCode: lang.iso1,
         signal: controller.signal,
@@ -1294,19 +1259,6 @@ export default function LiveTranscriptPage() {
                   </span>
                 </div>
 
-                <div className="flex items-center gap-2">
-                  <label htmlFor="ttsVoiceId" className="text-[11px] font-semibold text-gray-500 dark:text-gray-400 shrink-0">
-                    Voice ID
-                  </label>
-                  <input
-                    id="ttsVoiceId"
-                    type="text"
-                    value={ttsVoiceId}
-                    onChange={(e) => setTtsVoiceId(e.target.value.trim())}
-                    className="flex-1 px-2.5 py-1 text-xs rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 text-gray-800 dark:text-gray-200 font-mono focus:outline-none focus:ring-1 focus:ring-indigo-500"
-                  />
-                </div>
-
                 <button
                   type="button"
                   onClick={handleGenerateSpeech}
@@ -1663,61 +1615,6 @@ export default function LiveTranscriptPage() {
           </div>
         </main>
       </div>
-
-      {/* ELEVENLABS API KEY MODAL */}
-      {showApiKeyModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs">
-          <div className="bg-white dark:bg-gray-800 rounded-xl shadow-xl max-w-md w-full p-6 space-y-4 border border-gray-200 dark:border-gray-700">
-            <div className="flex items-center justify-between">
-              <h3 className="text-base font-bold text-gray-900 dark:text-white flex items-center gap-2">
-                <WaveformIcon className="w-5 h-5 text-indigo-600" />
-                <span>ElevenLabs API Key</span>
-              </h3>
-              <button
-                type="button"
-                onClick={() => setShowApiKeyModal(false)}
-                className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300"
-              >
-                ✕
-              </button>
-            </div>
-
-            <p className="text-xs text-gray-500 dark:text-gray-400">
-              Your ElevenLabs API key is configured from the <code className="px-1 py-0.5 rounded bg-gray-100 dark:bg-gray-700 font-mono text-[11px]">.env</code> file (<code className="text-indigo-600 dark:text-indigo-400">VITE_ELEVENLABS_API_KEY</code>). You can also override it here for this browser session.
-            </p>
-
-            <div>
-              <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
-                ELEVENLABS_API_KEY
-              </label>
-              <input
-                type="password"
-                value={tempApiKey}
-                onChange={(e) => setTempApiKey(e.target.value)}
-                placeholder="sk_..."
-                className="w-full px-3 py-2 text-xs rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 text-gray-800 dark:text-gray-200 font-mono focus:outline-none focus:ring-1 focus:ring-indigo-500"
-              />
-            </div>
-
-            <div className="flex items-center justify-end gap-2 pt-2">
-              <button
-                type="button"
-                onClick={() => setShowApiKeyModal(false)}
-                className="px-4 py-2 text-xs font-medium text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors cursor-pointer"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={handleSaveApiKey}
-                className="px-4 py-2 text-xs font-medium bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg transition-colors cursor-pointer"
-              >
-                Save API Key
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
 
       {/* CLINICAL SUMMARY MODAL */}
       {showSummaryModal && clinicalSummary && (
