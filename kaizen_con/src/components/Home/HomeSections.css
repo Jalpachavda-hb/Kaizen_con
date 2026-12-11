@@ -1114,9 +1114,10 @@
   font-family: 'Roboto', sans-serif;
   font-size: 0.95rem;
   font-weight: 600;
-  padding: 13px 26px;
-  border-radius: 9px;
+  padding: 13px 21px;
+  border-radius: 10px;
   text-decoration: none;
+  box-shadow: none;
   transition: all 0.25s ease;
   cursor: pointer;
 }
@@ -1125,13 +1126,13 @@
   background: linear-gradient(135deg, #d34a8e 0%, #b83377 100%);
   color: #FFFFFF;
   border: 1px solid rgba(255, 255, 255, 0.15);
-  box-shadow: 0 4px 16px rgba(184, 51, 119, 0.35);
+  box-shadow: none;
 }
 
 .kz-nextgen-btn-primary:hover {
   background: linear-gradient(135deg, #de5499 0%, #c43981 100%);
   transform: translateY(-2px);
-  box-shadow: 0 6px 22px rgba(184, 51, 119, 0.45);
+  box-shadow: none;
   color: #FFFFFF;
 }
 

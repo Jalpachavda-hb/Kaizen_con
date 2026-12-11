@@ -272,8 +272,8 @@
   margin: 0;
   padding: 0;
   margin-left: auto;
-  margin-right: 48px;
-  margin-top: 38px; /* Aligns neatly in lower tier beneath topbar ribbon */
+  margin-right: 0px;
+  margin-top: 38px; 
   position: relative;
   z-index: 4;
 }
@@ -336,8 +336,9 @@
   font-family: inherit;
   font-weight: 700;
   line-height: 1;
-  border-radius: 999px;
-  padding: 8px 14px;
+  border-radius: 10px;
+  padding: 13px 21px;
+  box-shadow: none;
 }
 
 .kaizen-nav-link.kaizen-nav-explore::after {
@@ -359,6 +360,9 @@
   font-weight: 700;
   text-align: left;
   cursor: pointer;
+  padding: 13px 21px;
+  border-radius: 10px;
+  box-shadow: none;
 }
 
 .kaizen-drawer-explore:hover {
@@ -386,13 +390,13 @@
   background: linear-gradient(135deg, #AA2D7B 0%, #73437B 100%);
   color: #FFFFFF;
   border: none;
-  border-radius: 999px;  
-  padding: 8px 18px;
+  border-radius: 10px;
+  padding: 13px 21px;
   font-size: 0.88rem;
   font-weight: 600;
   font-family: inherit;
   cursor: pointer;
-  box-shadow: 0 2px 10px rgba(170, 45, 123, 0.22);
+  box-shadow: none;
   transition: all 0.25s ease;
   white-space: nowrap;
   outline: none;
@@ -401,7 +405,7 @@
 .kaizen-nav-brochure-btn:hover {
   background: linear-gradient(135deg, #BD348A 0%, #854E8E 100%);
   transform: translateY(-1.5px);
-  box-shadow: 0 4px 14px rgba(170, 45, 123, 0.35);
+  box-shadow: none;
   color: #FFFFFF;
 }
 
@@ -725,8 +729,8 @@
   gap: 12px;
   background: linear-gradient(135deg, #FAF2F8 0%, #F5ECF7 100%);
   border: 1.5px solid rgba(170, 45, 123, 0.25);
-  border-radius: 12px;
-  padding: 12px 16px;
+  border-radius: 10px;
+  padding: 13px 21px;
   color: #AA2D7B;
   font-size: 0.96rem;
   font-weight: 600;
@@ -734,7 +738,7 @@
   cursor: pointer;
   transition: all 0.22s ease;
   box-sizing: border-box;
-  box-shadow: 0 2px 8px rgba(170, 45, 123, 0.08);
+  box-shadow: none;
 }
 
 .kaizen-drawer-brochure-left {
@@ -777,7 +781,7 @@
   color: #FFFFFF;
   border-color: #AA2D7B;
   transform: translateY(-1px);
-  box-shadow: 0 4px 14px rgba(170, 45, 123, 0.25);
+  box-shadow: none;
 }
 
 .kaizen-drawer-brochure-btn:hover .kaizen-drawer-brochure-icon,
@@ -890,7 +894,7 @@
     font-size: 0.92rem;
   }
   .kaizen-nav-brochure-btn {
-    padding: 7px 16px;
+    padding: 13px 21px;
     font-size: 0.85rem;
   }
 }
@@ -945,7 +949,7 @@
     display: inline;
   }
   .kaizen-nav-brochure-btn {
-    padding: 6px 14px;
+    padding: 13px 21px;
     font-size: 0.82rem;
   }
 }
@@ -1000,7 +1004,7 @@
     display: inline;
   }
   .kaizen-nav-brochure-btn {
-    padding: 5px 12px;
+    padding: 13px 21px;
     font-size: 0.78rem;
     gap: 5px;
   }

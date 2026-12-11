@@ -238,21 +238,21 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
-  padding: 13px 40px;
-  border-radius: 9999px;
+  padding: 13px 21px;
+  border-radius: 10px;
   background: linear-gradient(135deg, #781358 0%, #9a1a67 100%);
   color: #ffffff;
   font-weight: 600;
   font-size: 0.98rem;
   text-decoration: none;
-  box-shadow: 0 6px 20px rgba(120, 19, 88, 0.25);
+  box-shadow: none;
   transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   letter-spacing: 0.2px;
 }
 
 .kz-venue-map-btn:hover {
   background: linear-gradient(135deg, #8a1565 0%, #ad1c74 100%);
-  box-shadow: 0 10px 26px rgba(120, 19, 88, 0.38);
+  box-shadow: none;
   transform: translateY(-2px);
   color: #ffffff;
 }
@@ -421,7 +421,8 @@
   .kz-venue-map-btn {
     width: 100%;
     max-width: 270px;
-    padding: 12px 22px;
+    padding: 13px 21px;
+    border-radius: 10px;
     font-size: 0.94rem;
   }
 }

@@ -223,12 +223,12 @@ export default function SpeakersPage() {
                     background: '#B63473',
                     color: '#FFFFFF',
                     border: 'none',
-                    padding: '10px 24px',
-                    borderRadius: '30px',
+                    padding: '13px 21px',
+                    borderRadius: '10px',
                     fontWeight: 650,
                     cursor: 'pointer',
                     fontSize: '0.92rem',
-                    boxShadow: '0 4px 14px rgba(182, 52, 115, 0.28)',
+                    boxShadow: 'none',
                   }}
                 >
                   Retry Connection

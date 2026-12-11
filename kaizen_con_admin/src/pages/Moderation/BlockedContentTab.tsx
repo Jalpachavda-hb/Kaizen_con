@@ -220,16 +220,25 @@ const BlocksTable: React.FC<Props> = ({ delegateName, onChanged }) => {
       {viewing && (
         <RecordDetailsModal
           title={`Block ${blockId(viewing) !== undefined ? `#${blockId(viewing)}` : "details"}`}
-          record={viewing}
           onClose={() => setViewing(null)}
           summary={[
             ["Moderation status", <StatusBadge key="s" status={recordStatus(viewing, BLOCK_STATUS_KEYS, status)} />],
-            ["Context", <ContextBadge key="c" context={recordContext(viewing)} />],
-            ["Content", contentLabel(viewing) || "—"],
-            ["Reason", blockReason(viewing) || "—"],
-            ["Blocked user", <PersonCell key="bu" delegateId={blockedDelegateId(viewing)} clientId={blockedClientId(viewing)} delegateName={delegateName} />],
-            ["Blocked by", <PersonCell key="bb" delegateId={blockerDelegateId(viewing)} clientId={blockerClientId(viewing)} delegateName={delegateName} />],
-            ["Created", formatDateTime(recordCreatedAt(viewing))],
+            ["Context", recordContext(viewing) ? <ContextBadge key="c" context={recordContext(viewing)} /> : undefined],
+            ["Content", contentLabel(viewing)],
+            ["Reason", blockReason(viewing)],
+            [
+              "Blocked user",
+              blockedDelegateId(viewing) !== undefined || blockedClientId(viewing) ? (
+                <PersonCell key="bu" delegateId={blockedDelegateId(viewing)} clientId={blockedClientId(viewing)} delegateName={delegateName} />
+              ) : undefined,
+            ],
+            [
+              "Blocked by",
+              blockerDelegateId(viewing) !== undefined || blockerClientId(viewing) ? (
+                <PersonCell key="bb" delegateId={blockerDelegateId(viewing)} clientId={blockerClientId(viewing)} delegateName={delegateName} />
+              ) : undefined,
+            ],
+            ["Created", recordCreatedAt(viewing) ? formatDateTime(recordCreatedAt(viewing)) : undefined],
           ]}
           footer={
             recordStatus(viewing, BLOCK_STATUS_KEYS, status) === "pending" && blockId(viewing) !== undefined ? (

@@ -17,7 +17,7 @@
   border-radius: 20px;
   width: 100%;
   max-width: 620px;
-  padding: 32px 30px;
+  padding: 26px 28px 22px;
   box-sizing: border-box;
   position: relative;
   box-shadow: 0 20px 48px rgba(35, 17, 43, 0.28);
@@ -60,10 +60,10 @@
 
 .kz-spk-modal-header {
   display: flex;
-  align-items: flex-start;
-  gap: 18px;
-  margin-bottom: 20px;
-  padding-right: 30px;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 16px;
+  padding-right: 36px;
 }
 
 .kz-spk-modal-title-wrap {
@@ -94,11 +94,15 @@
 .kz-spk-modal-divider {
   height: 1px;
   background-color: #F0E8F2;
-  margin: 18px 0;
+  margin: 14px 0;
 }
 
 .kz-spk-modal-section {
-  margin-bottom: 18px;
+  margin-bottom: 14px;
+}
+
+.kz-spk-modal-section:last-of-type {
+  margin-bottom: 0;
 }
 
 .kz-spk-modal-topic {
@@ -119,7 +123,26 @@
 .kz-spk-modal-footer {
   display: flex;
   align-items: center;
-  padding-top: 18px;
+ 
+  text-align: center;
+  padding-top: 14px;
   border-top: 1px solid #F0E8F2;
-  margin-top: 24px;
+  margin-top: 16px;
+}
+
+.kz-spk-modal-meta-row {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  color: #4C3955;
+  font-size: 0.9rem;
+  font-weight: 500;
+  line-height: 1.45;
+}
+
+.kz-spk-modal-meta-icon {
+  color: #8E2463;
+  flex-shrink: 0;
 }

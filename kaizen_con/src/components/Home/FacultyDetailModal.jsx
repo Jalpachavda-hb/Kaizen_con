@@ -96,9 +96,9 @@ export default function FacultyDetailModal({ speaker, onClose }) {
         )}
 
         <div className="kz-spk-modal-footer">
-          <div className="kz-faculty-sessions-row" style={{ margin: 0 }}>
+          <div className="kz-spk-modal-meta-row">
             <svg
-              className="kz-faculty-calendar-icon"
+              className="kz-spk-modal-meta-icon"
               width="16"
               height="16"
               viewBox="0 0 24 24"
@@ -107,6 +107,7 @@ export default function FacultyDetailModal({ speaker, onClose }) {
               strokeWidth="2"
               strokeLinecap="round"
               strokeLinejoin="round"
+              aria-hidden="true"
             >
               <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
               <line x1="16" y1="2" x2="16" y2="6" />

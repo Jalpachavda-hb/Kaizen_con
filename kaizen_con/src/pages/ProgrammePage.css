@@ -251,18 +251,18 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 9px 18px;
+  padding: 13px 21px;
   font-size: 0.8875rem;
   font-weight: 600;
   font-family: inherit;
-  border-radius: 9px;
+  border-radius: 10px;
   background-color: #ffffff;
   color: #4a2c53;
   border: 1.5px solid rgba(85, 53, 94, 0.16);
   cursor: pointer;
   transition: all 0.22s ease;
   text-decoration: none;
-  box-shadow: 0 1px 3px rgba(85, 53, 94, 0.03);
+  box-shadow: none;
 }
 
 .kz-view-tab-btn:hover {
@@ -276,7 +276,7 @@
   background-color: var(--kz-brand-magenta);
   color: #ffffff;
   border-color: var(--kz-brand-magenta);
-  box-shadow: 0 3px 12px rgba(170, 45, 123, 0.25);
+  box-shadow: none;
 }
 
 .kz-view-tab-btn.is-active svg {
@@ -1918,8 +1918,9 @@
   background-color: var(--kz-brand-magenta);
   color: #ffffff;
   border: none;
-  border-radius: 8px;
-  padding: 9px 22px;
+  border-radius: 10px;
+  padding: 13px 21px;
+  box-shadow: none;
   font-size: 0.8875rem;
   font-weight: 600;
   cursor: pointer;
@@ -2137,14 +2138,15 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
-  padding: 9px 15px;
+  padding: 13px 21px;
   font-size: 0.85rem;
   font-weight: 600;
   font-family: inherit;
-  border-radius: 9px;
+  border-radius: 10px;
   border: 1.5px solid rgba(85, 53, 94, 0.16);
   background-color: #ffffff;
   color: #8e7794;
+  box-shadow: none;
   cursor: not-allowed;
   transition: all 0.2s ease;
   white-space: nowrap;
@@ -2156,7 +2158,7 @@
   border-color: var(--kz-brand-magenta);
   color: var(--kz-brand-magenta);
   cursor: pointer;
-  box-shadow: 0 2px 8px rgba(170, 45, 123, 0.12);
+  box-shadow: none;
 }
 
 .kz-clear-filter-btn.is-active:hover {

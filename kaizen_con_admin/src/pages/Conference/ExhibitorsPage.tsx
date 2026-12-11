@@ -11,7 +11,7 @@ import {
   deleteExhibitorCompany,
 } from "../../api/ApiPath";
 
-export type ExhibitorType = "first" | "second" | "third" | "fourth";
+export type ExhibitorType = "Solitaire" | "Platinum" | "Golden" | "Silver";
 
 export interface ExhibitorCompany {
   id: number;
@@ -19,23 +19,43 @@ export interface ExhibitorCompany {
   company_name: string;
   website_link: string;
   description: string;
-  type: ExhibitorType;
+  type: ExhibitorType | string;
 }
 
 const TYPE_OPTIONS: { value: ExhibitorType; label: string; badge: string }[] = [
-  // API values stay first..fourth; these are the sponsor tiers shown to admins.
-  { value: "first", label: "Solitaire", badge: "bg-sky-50 text-sky-700 border-sky-200" },
-  { value: "second", label: "Platinum", badge: "bg-slate-100 text-slate-700 border-slate-300" },
-  { value: "third", label: "Golden", badge: "bg-amber-50 text-amber-700 border-amber-300" },
-  { value: "fourth", label: "Silver", badge: "bg-gray-50 text-gray-600 border-gray-300" },
+  { value: "Solitaire", label: "Solitaire", badge: "bg-sky-50 text-sky-700 border-sky-200" },
+  { value: "Platinum", label: "Platinum", badge: "bg-slate-100 text-slate-700 border-slate-300" },
+  { value: "Golden", label: "Golden", badge: "bg-amber-50 text-amber-700 border-amber-300" },
+  { value: "Silver", label: "Silver", badge: "bg-gray-50 text-gray-600 border-gray-300" },
 ];
 
-const getTypeMeta = (type: string | null | undefined) =>
-  TYPE_OPTIONS.find((t) => t.value === type) ?? {
-    value: type as ExhibitorType,
-    label: type || "—",
-    badge: "bg-gray-50 text-gray-600 border-gray-200",
-  };
+const LEGACY_TYPE_MAP: Record<string, ExhibitorType> = {
+  first: "Solitaire",
+  solitaire: "Solitaire",
+  second: "Platinum",
+  platinum: "Platinum",
+  third: "Golden",
+  golden: "Golden",
+  gold: "Golden",
+  fourth: "Silver",
+  silver: "Silver",
+};
+
+const normalizeExhibitorType = (rawType: string | null | undefined): ExhibitorType | "" => {
+  const key = String(rawType || "").trim().toLowerCase();
+  return LEGACY_TYPE_MAP[key] ?? "";
+};
+
+const getTypeMeta = (type: string | null | undefined) => {
+  const normalized = normalizeExhibitorType(type);
+  return (
+    TYPE_OPTIONS.find((t) => t.value === normalized) ?? {
+      value: (type || "") as ExhibitorType,
+      label: type || "—",
+      badge: "bg-gray-50 text-gray-600 border-gray-200",
+    }
+  );
+};
 
 const getFullImageUrl = (path: string | null | undefined) => {
   if (!path) return null;
@@ -74,7 +94,7 @@ export default function ExhibitorsPage() {
   const [companyName, setCompanyName] = useState("");
   const [websiteLink, setWebsiteLink] = useState("");
   const [description, setDescription] = useState("");
-  const [type, setType] = useState<ExhibitorType>("first");
+  const [type, setType] = useState<ExhibitorType>("Solitaire");
   const [logoFile, setLogoFile] = useState<File | null>(null);
   const [logoPreview, setLogoPreview] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -118,7 +138,7 @@ export default function ExhibitorsPage() {
   const filteredCompanies = useMemo(() => {
     const q = search.trim().toLowerCase();
     return companies.filter((c) => {
-      if (typeFilter && c.type !== typeFilter) return false;
+      if (typeFilter && normalizeExhibitorType(c.type) !== typeFilter) return false;
       if (!q) return true;
       return (
         (c.company_name || "").toLowerCase().includes(q) ||
@@ -138,7 +158,7 @@ export default function ExhibitorsPage() {
     setCompanyName("");
     setWebsiteLink("");
     setDescription("");
-    setType("first");
+    setType("Solitaire");
     setLogoFile(null);
     setLogoPreview(null);
     if (fileInputRef.current) fileInputRef.current.value = "";
@@ -155,7 +175,7 @@ export default function ExhibitorsPage() {
     setCompanyName(company.company_name || "");
     setWebsiteLink(company.website_link || "");
     setDescription(company.description || "");
-    setType((company.type as ExhibitorType) || "first");
+    setType(normalizeExhibitorType(company.type) || "Solitaire");
     setLogoPreview(getFullImageUrl(company.logo));
     setIsModalOpen(true);
   };

@@ -279,7 +279,7 @@
   font-size: 17px;
   text-decoration: none;
   transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
-  box-shadow: 0 2px 6px rgba(216, 36, 110, 0.08);
+  box-shadow: none;
   border: 1px solid rgba(216, 36, 110, 0.14);
 }
 
@@ -291,14 +291,14 @@
   background: #1877f2;
   color: #ffffff;
   border-color: #1877f2;
-  box-shadow: 0 6px 14px rgba(24, 119, 242, 0.35);
+  box-shadow: none;
 }
 
 .kz-footer-social-btn.kz-footer-social-ig:hover {
   background: linear-gradient(45deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%);
   color: #ffffff;
   border-color: transparent;
-  box-shadow: 0 6px 14px rgba(220, 39, 67, 0.35);
+  box-shadow: none;
 }
 
 .kz-footer-social-btn:focus-visible {

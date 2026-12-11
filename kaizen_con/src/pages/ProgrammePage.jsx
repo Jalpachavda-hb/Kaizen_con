@@ -1050,8 +1050,9 @@ export default function ProgrammePage() {
                 background: '#be123c',
                 color: '#ffffff',
                 border: 'none',
-                padding: '6px 14px',
-                borderRadius: '6px',
+                padding: '13px 21px',
+                borderRadius: '10px',
+                boxShadow: 'none',
                 fontSize: '0.82rem',
                 fontWeight: 650,
                 cursor: 'pointer'

@@ -1584,9 +1584,7 @@ export default function LiveTranscriptPage() {
                       <span className="w-2 h-2 rounded-full bg-purple-500 animate-pulse" />
                       <h4 className="text-xs font-bold uppercase tracking-wider text-purple-900 dark:text-purple-300 flex items-center gap-1.5">
                         <span>Clinical Summary</span>
-                        <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-purple-100 dark:bg-purple-900/60 text-purple-700 dark:text-purple-300">
-                          POST /api/clinical/summary
-                        </span>
+                       
                       </h4>
                     </div>
                     <div className="flex items-center gap-2">

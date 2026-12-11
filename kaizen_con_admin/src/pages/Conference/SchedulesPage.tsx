@@ -4,14 +4,8 @@ import PageMeta from "../../components/common/PageMeta";
 import { FeedbackIcon } from "../../components/common/FeedbackIcon";
 import { AdminPageContainer } from "../../components/common/AdminPageContainer";
 import { TablePagination } from "../../components/common/TablePagination";
-import {
-  getSessions,
-  getSessionById,
-  createSession,
-  deleteSession,
-  getSpeakers,
-  BASE_URL,
-} from "../../api/ApiPath";
+import { BASE_URL, createSession, deleteSession, getSessionById, getSessions, getSpeakers } from "../../api/ApiPath";
+import { stripDescriptionHtml, toSafeDescriptionHtml } from "../../utils/formatDescription";
 
 /** session_pdf limits from POST /api/schedules: PDF only, max 25 MB. */
 const SESSION_PDF_MAX_BYTES = 25 * 1024 * 1024;
@@ -20,7 +14,6 @@ const DEFAULT_CATEGORY = "Other";
 const formatFileSize = (bytes: number) =>
   bytes >= 1024 * 1024 ? `${(bytes / (1024 * 1024)).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`;
 
-/** API returns a server-relative path (e.g. /uploads/sessions/x.pdf); make it an absolute URL. */
 const sessionPdfUrl = (path?: string | null) => {
   if (!path) return null;
   if (/^https?:\/\//i.test(path)) return path;
@@ -870,16 +863,22 @@ export default function SchedulesPage() {
                         </div>
                         {session.description && (
                           <div className="text-[11.5px] text-gray-500 dark:text-gray-400 mt-1">
-                            <div
-                              className={
-                                expandedSessionIds.has(session.id)
-                                  ? "whitespace-normal break-words leading-relaxed"
-                                  : "line-clamp-1"
-                              }
-                            >
-                              {session.description}
-                            </div>
-                            {session.description.length > 55 && (
+                            {expandedSessionIds.has(session.id) ? (
+                              <div
+                                className="whitespace-normal break-words leading-relaxed [&_b]:font-semibold [&_strong]:font-semibold [&_b]:text-gray-800 dark:[&_b]:text-gray-200 [&_strong]:text-gray-800 dark:[&_strong]:text-gray-200"
+                                dangerouslySetInnerHTML={{
+                                  __html: toSafeDescriptionHtml(session.description),
+                                }}
+                              />
+                            ) : (
+                              <div
+                                className="line-clamp-1 [&_b]:font-semibold [&_strong]:font-semibold [&_b]:text-gray-700 dark:[&_b]:text-gray-300"
+                                dangerouslySetInnerHTML={{
+                                  __html: toSafeDescriptionHtml(session.description, { inline: true }),
+                                }}
+                              />
+                            )}
+                            {stripDescriptionHtml(session.description).length > 55 && (
                               <button
                                 type="button"
                                 onClick={(e) => {
@@ -1473,9 +1472,10 @@ export default function SchedulesPage() {
               {selectedSession.description && (
                 <div className="p-3 bg-gray-50 dark:bg-gray-800/60 rounded-xl border border-gray-200 dark:border-gray-700">
                   <span className="text-[10px] text-gray-400 uppercase font-semibold">Description</span>
-                  <p className="text-gray-700 dark:text-gray-300 mt-1 leading-relaxed">
-                    {selectedSession.description}
-                  </p>
+                  <p
+                    className="text-gray-700 dark:text-gray-300 mt-1 leading-relaxed [&_b]:font-semibold [&_strong]:font-semibold"
+                    dangerouslySetInnerHTML={{ __html: toSafeDescriptionHtml(selectedSession.description) }}
+                  />
                 </div>
               )}
 

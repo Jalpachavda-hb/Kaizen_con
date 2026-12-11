@@ -198,7 +198,7 @@
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  border-radius: 12px;
+  border-radius: 10px;
   font-size: 1rem;
   font-weight: 700;
   font-family: inherit;
@@ -206,6 +206,7 @@
   transition: all 0.22s ease;
   text-decoration: none;
   box-sizing: border-box;
+  box-shadow: none;
 }
 
 /* Primary Button: Solid Dark Plum */
@@ -213,8 +214,8 @@
   background: #4A1E52;
   color: #FFFFFF;
   border: 2px solid #4A1E52;
-  padding: 13px 26px;
-  box-shadow: 0 4px 18px rgba(74, 30, 82, 0.28);
+  padding: 13px 21px;
+  box-shadow: none;
 }
 
 .kz-btn-primary:hover {
@@ -222,7 +223,7 @@
   color: #FFFFFF;
   border-color: #5E2669;
   transform: translateY(-2px);
-  box-shadow: 0 6px 24px rgba(74, 30, 82, 0.38);
+  box-shadow: none;
 }
 
 /* Secondary Button: Outlined Dark Plum on Pure White */
@@ -230,8 +231,8 @@
   background: #FFFFFF;
   color: #4A1E52;
   border: 2px solid #4A1E52;
-  padding: 13px 26px;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04);
+  padding: 13px 21px;
+  box-shadow: none;
 }
 
 .kz-btn-secondary:hover {
@@ -239,6 +240,7 @@
   color: #AA2D7B;
   border-color: #AA2D7B;
   transform: translateY(-2px);
+  box-shadow: none;
 }
 
 /* Register AI Course Button: Outlined Accent on Pure White */
@@ -246,8 +248,8 @@
   background: #FFFFFF;
   color: #AA2D7B;
   border: 2px solid #AA2D7B;
-  padding: 13px 26px;
-  box-shadow: 0 2px 12px rgba(170, 45, 123, 0.12);
+  padding: 13px 21px;
+  box-shadow: none;
   display: inline-flex;
   align-items: center;
   gap: 10px;
@@ -258,7 +260,7 @@
   color: #FFFFFF;
   border-color: #AA2D7B;
   transform: translateY(-2px);
-  box-shadow: 0 6px 20px rgba(170, 45, 123, 0.3);
+  box-shadow: none;
 }
 
 .kz-btn-ai-course:hover .kz-btn-arrow {
@@ -513,9 +515,9 @@
   }
 
   .kz-btn {
-    padding: 11px 22px;
+    padding: 13px 21px;
     font-size: 0.92rem;
-    border-radius: 11px;
+    border-radius: 10px;
   }
 
   .kz-btn-arrow {
@@ -589,7 +591,7 @@
   }
 
   .kz-btn {
-    padding: 10px 18px;
+    padding: 13px 21px;
     font-size: 0.88rem;
     border-radius: 10px;
   }
@@ -647,8 +649,9 @@
   }
 
   .kz-btn {
-    padding: 10px 18px;
+    padding: 13px 21px;
     font-size: 0.88rem;
+    border-radius: 10px;
   }
 }
 
@@ -676,8 +679,9 @@
   }
 
   .kz-btn {
-    padding: 8px 16px;
+    padding: 13px 21px;
     font-size: 0.84rem;
+    border-radius: 10px;
   }
 }
 
@@ -825,9 +829,9 @@
   .kz-btn {
     justify-content: center;
     width: 100%;
-    padding: 12px 20px;
+    padding: 13px 21px;
     font-size: 0.94rem;
-    border-radius: 12px;
+    border-radius: 10px;
   }
 
   .kz-btn-arrow {
@@ -886,8 +890,9 @@
   }
 
   .kz-btn {
-    padding: 11px 16px;
+    padding: 13px 21px;
     font-size: 0.88rem;
+    border-radius: 10px;
   }
 
   .kz-countdown-days-val {
@@ -1196,14 +1201,15 @@
   justify-content: center;
   width: 100%;
   gap: 10px;
-  border-radius: 12px;
+  border-radius: 10px;
   font-family: inherit;
   font-size: 0.92rem;
   font-weight: 700;
   cursor: pointer;
   text-decoration: none;
-  padding: 12px 18px;
+  padding: 13px 21px;
   box-sizing: border-box;
+  box-shadow: none;
   transition: all 0.22s ease;
 }
 
@@ -1211,21 +1217,21 @@
   background: #FFFFFF;
   color: #55355E;
   border: 2px solid #55355E;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+  box-shadow: none;
 }
 
 .kz-regmodal-btn-course:hover {
   background: #55355E;
   color: #FFFFFF;
   transform: translateY(-2px);
-  box-shadow: 0 6px 18px rgba(85, 53, 94, 0.28);
+  box-shadow: none;
 }
 
 .kz-regmodal-btn-event {
   background: linear-gradient(135deg, #AA2D7B 0%, #852260 100%);
   color: #FFFFFF;
   border: 2px solid #AA2D7B;
-  box-shadow: 0 4px 14px rgba(170, 45, 123, 0.3);
+  box-shadow: none;
 }
 
 .kz-regmodal-btn-event:hover {
@@ -1233,7 +1239,7 @@
   border-color: #BD348B;
   color: #FFFFFF;
   transform: translateY(-2px);
-  box-shadow: 0 6px 20px rgba(170, 45, 123, 0.42);
+  box-shadow: none;
 }
 
 @keyframes kzRegModalFadeIn {
@@ -1285,7 +1291,8 @@
   }
 
   .kz-regmodal-btn {
-    padding: 11px 16px;
+    padding: 13px 21px;
     font-size: 0.88rem;
+    border-radius: 10px;
   }
 }

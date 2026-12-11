@@ -583,14 +583,15 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 9px 16px;
-  border-radius: 999px;
+  padding: 13px 21px;
+  border-radius: 10px;
   border: 1px solid rgba(170, 45, 123, 0.28);
   background: #fdf0f6;
   color: #aa2d7b;
   font-size: 0.84rem;
   font-weight: 700;
   font-family: inherit;
+  box-shadow: none;
   cursor: pointer;
   transition: all 0.22s ease;
 }
@@ -600,21 +601,22 @@
   background: linear-gradient(135deg, #aa2d7b 0%, #6f3577 100%);
   border-color: transparent;
   color: #ffffff;
-  box-shadow: 0 4px 14px rgba(170, 45, 123, 0.26);
+  box-shadow: none;
 }
 
 .kz-exh-btn-visit {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 8px 13px;
-  border-radius: 999px;
+  padding: 13px 21px;
+  border-radius: 10px;
   border: 1px solid rgba(85, 53, 94, 0.14);
   background: #ffffff;
   color: #55355e;
   font-size: 0.82rem;
   font-weight: 600;
   text-decoration: none;
+  box-shadow: none;
   transition: all 0.2s ease;
 }
 
@@ -688,8 +690,8 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 10px 22px;
-  border-radius: 999px;
+  padding: 13px 21px;
+  border-radius: 10px;
   border: none;
   background: linear-gradient(135deg, #aa2d7b 0%, #6f3577 100%);
   color: #ffffff;
@@ -697,13 +699,13 @@
   font-weight: 700;
   font-family: inherit;
   cursor: pointer;
-  box-shadow: 0 6px 16px rgba(170, 45, 123, 0.25);
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  box-shadow: none;
+  transition: transform 0.2s ease;
 }
 
 .kz-exh-retry-btn:hover {
   transform: translateY(-2px);
-  box-shadow: 0 10px 22px rgba(170, 45, 123, 0.34);
+  box-shadow: none;
 }
 
 /* ----------------------------------------------------
@@ -776,8 +778,8 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 13px 24px;
-  border-radius: 999px;
+  padding: 13px 21px;
+  border-radius: 10px;
   border: none;
   background: #ffffff;
   color: #6b2569;
@@ -785,14 +787,14 @@
   font-weight: 800;
   font-family: inherit;
   cursor: pointer;
-  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.18);
-  transition: transform 0.22s ease, box-shadow 0.22s ease;
+  box-shadow: none;
+  transition: transform 0.22s ease;
   white-space: nowrap;
 }
 
 .kz-exh-partner-btn:hover {
   transform: translateY(-2px);
-  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.24);
+  box-shadow: none;
   background: #fdf0f6;
 }
 
@@ -1003,32 +1005,33 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 11px 22px;
-  border-radius: 999px;
+  padding: 13px 21px;
+  border-radius: 10px;
   background: linear-gradient(135deg, #aa2d7b 0%, #6f3577 100%);
   color: #ffffff;
   font-size: 0.9rem;
   font-weight: 700;
   text-decoration: none;
-  box-shadow: 0 6px 18px rgba(170, 45, 123, 0.28);
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  box-shadow: none;
+  transition: transform 0.2s ease;
 }
 
 .kz-exh-modal-visit-btn:hover {
   transform: translateY(-2px);
-  box-shadow: 0 10px 24px rgba(170, 45, 123, 0.36);
+  box-shadow: none;
   color: #ffffff;
 }
 
 .kz-exh-modal-close-text {
-  padding: 10px 18px;
-  border-radius: 999px;
+  padding: 13px 21px;
+  border-radius: 10px;
   border: 1px solid rgba(85, 53, 94, 0.16);
   background: #ffffff;
   color: #55355e;
   font-size: 0.88rem;
   font-weight: 600;
   font-family: inherit;
+  box-shadow: none;
   cursor: pointer;
   transition: background 0.2s ease;
 }

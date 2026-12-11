@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from "react";
 import { TablePagination } from "../../components/common/TablePagination";
-import type { ModerationRecord } from "../../services/moderationService";
 import { ModerationApiError } from "../../services/moderationService";
 import {
   setModerationAdminKey,
@@ -9,7 +8,7 @@ import {
   useHasModerationAdminKey,
   useHasManualModerationAdminKey,
 } from "../../services/moderationAdminKey";
-import { CONTEXT_LABEL, formatRawValue, humanize, shortUuid } from "./moderationFields";
+import { CONTEXT_LABEL, humanize, shortUuid } from "./moderationFields";
 
 // ---------------------------------------------------------------------------
 // Badges
@@ -355,41 +354,32 @@ export const Spinner: React.FC<{ className?: string }> = ({ className = "w-3.5 h
 );
 
 // ---------------------------------------------------------------------------
-// Details modal: mapped summary + every raw field returned by the API
+// Details modal: readable summary; rows with no value are hidden
 // ---------------------------------------------------------------------------
+const isEmptyValue = (v: React.ReactNode) =>
+  v === undefined || v === null || v === false || (typeof v === "string" && (v.trim() === "" || v.trim() === "—"));
+
 export const RecordDetailsModal: React.FC<{
   title: string;
+  /** [label, value]; rows whose value is empty / "—" are not rendered. */
   summary: [string, React.ReactNode][];
-  record: ModerationRecord;
   onClose: () => void;
   footer?: React.ReactNode;
-}> = ({ title, summary, record, onClose, footer }) => {
-  const entries = Object.entries(record);
+}> = ({ title, summary, onClose, footer }) => {
+  const rows = summary.filter(([, v]) => !isEmptyValue(v));
   return (
-    <ModalShell title={title} subtitle="Summary fields plus the full record returned by the API." onClose={onClose} maxWidth="max-w-2xl" footer={footer}>
-      <dl className="divide-y divide-gray-100 dark:divide-gray-800 border border-gray-200 dark:border-gray-700/60 rounded-lg mb-4">
-        {summary.map(([k, v]) => (
-          <div key={k} className="flex flex-col sm:flex-row sm:justify-between gap-1 sm:gap-3 px-3 py-2">
-            <dt className="text-gray-500 shrink-0">{k}</dt>
-            <dd className="font-semibold text-gray-800 dark:text-gray-200 sm:text-right break-words min-w-0 whitespace-pre-line">{v}</dd>
-          </div>
-        ))}
-      </dl>
-
-      <h4 className="text-[11px] font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wider mb-1.5">
-        All fields returned ({entries.length})
-      </h4>
-      {entries.length === 0 ? (
-        <p className="text-gray-400">The API returned an empty record.</p>
+    <ModalShell title={title} onClose={onClose} maxWidth="max-w-xl" footer={footer}>
+      {rows.length === 0 ? (
+        <p className="text-gray-400">No details available.</p>
       ) : (
-        <div className="rounded-lg border border-gray-200 dark:border-gray-700/60 bg-gray-50/60 dark:bg-gray-800/40 divide-y divide-gray-100 dark:divide-gray-800">
-          {entries.map(([k, v]) => (
-            <div key={k} className="grid grid-cols-1 sm:grid-cols-[180px_1fr] gap-1 sm:gap-3 px-3 py-1.5">
-              <span className="font-mono text-[11px] text-gray-500 break-all">{k}</span>
-              <span className="font-mono text-[11px] text-gray-800 dark:text-gray-200 whitespace-pre-wrap break-words">{formatRawValue(v)}</span>
+        <dl className="divide-y divide-gray-100 dark:divide-gray-800 border border-gray-200 dark:border-gray-700/60 rounded-lg">
+          {rows.map(([k, v]) => (
+            <div key={k} className="grid grid-cols-1 sm:grid-cols-[150px_1fr] gap-1 sm:gap-4 px-3.5 py-2.5 items-start">
+              <dt className="text-gray-500 dark:text-gray-400">{k}</dt>
+              <dd className="font-medium text-gray-800 dark:text-gray-200 break-words min-w-0 whitespace-pre-line">{v}</dd>
             </div>
           ))}
-        </div>
+        </dl>
       )}
     </ModalShell>
   );

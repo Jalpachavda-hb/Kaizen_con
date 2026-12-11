@@ -128,8 +128,8 @@
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  padding: 10px 18px;
-  border-radius: 9999px;
+  padding: 13px 21px;
+  border-radius: 10px;
   font-size: 0.88rem;
   font-weight: 600;
   background: #ffffff;
@@ -137,7 +137,7 @@
   color: #374151;
   cursor: pointer;
   transition: all 0.22s cubic-bezier(0.4, 0, 0.2, 1);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
+  box-shadow: none;
   white-space: nowrap;
 }
 
@@ -146,7 +146,7 @@
   color: #55355E;
   background: rgba(85, 53, 94, 0.04);
   transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(85, 53, 94, 0.1);
+  box-shadow: none;
 }
 
 .kz-assistant-pill-btn:hover .kz-assistant-pill-icon {

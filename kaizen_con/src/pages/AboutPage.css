@@ -218,18 +218,18 @@
   border: 1px solid #B63473;
   font-size: 0.95rem;
   font-weight: 600;
-  padding: 12px 28px;
+  padding: 13px 21px;
   border-radius: 10px;
   cursor: pointer;
   transition: all 0.22s cubic-bezier(0.4, 0, 0.2, 1);
-  box-shadow: 0 4px 16px rgba(182, 52, 115, 0.28);
+  box-shadow: none;
 }
 
 .kz-about-btn-primary:hover {
   background: linear-gradient(135deg, #752056 0%, #9E2660 100%);
   border-color: #752056;
   transform: translateY(-2px);
-  box-shadow: 0 8px 24px rgba(182, 52, 115, 0.38);
+  box-shadow: none;
 }
 
 .kz-about-btn-secondary {
@@ -239,12 +239,12 @@
   color: #B63473;
   font-size: 0.95rem;
   font-weight: 600;
-  padding: 12px 26px;
+  padding: 13px 21px;
   border-radius: 10px;
   border: 1.5px solid rgba(182, 52, 115, 0.35);
   cursor: pointer;
   transition: all 0.25s ease;
-  box-shadow: 0 2px 6px rgba(182, 52, 115, 0.05);
+  box-shadow: none;
 }
 
 .kz-about-btn-secondary:hover {
@@ -252,7 +252,7 @@
   border-color: #B63473;
   color: #8c1e52;
   transform: translateY(-2px);
-  box-shadow: 0 4px 14px rgba(182, 52, 115, 0.12);
+  box-shadow: none;
 }
 
 .kz-about-btn-ghost {
@@ -262,9 +262,10 @@
   color: #B63473;
   font-size: 0.95rem;
   font-weight: 600;
-  padding: 12px 20px;
+  padding: 13px 21px;
   border: 1px solid transparent;
   border-radius: 10px;
+  box-shadow: none;
   cursor: pointer;
   transition: all 0.2s ease;
 }
@@ -1773,8 +1774,9 @@
   color: #55355E;
   font-weight: 700;
   font-size: 0.92rem;
-  padding: 12px 24px;
-  border-radius: 999px;
+  padding: 13px 21px;
+  border-radius: 10px;
+  box-shadow: none;
   cursor: pointer;
   transition: all 0.25s ease;
   white-space: nowrap;
@@ -2100,18 +2102,18 @@
   color: #FFFFFF;
   font-size: 1rem;
   font-weight: 650;
-  padding: 14px 34px;
-  border-radius: 999px;
+  padding: 13px 21px;
+  border-radius: 10px;
   border: 1px solid rgba(255, 255, 255, 0.25);
   cursor: pointer;
   transition: all 0.25s ease;
-  box-shadow: 0 8px 25px rgba(182, 52, 115, 0.45);
+  box-shadow: none;
 }
 
 .kz-about-cta-btn-main:hover {
   transform: translateY(-2px);
   background: linear-gradient(135deg, #C73B80 0%, #A02061 100%);
-  box-shadow: 0 10px 30px rgba(182, 52, 115, 0.6);
+  box-shadow: none;
 }
 
 .kz-about-cta-btn-outline {
@@ -2121,9 +2123,10 @@
   color: #FFFFFF;
   font-size: 1rem;
   font-weight: 600;
-  padding: 14px 30px;
-  border-radius: 999px;
+  padding: 13px 21px;
+  border-radius: 10px;
   border: 1px solid rgba(255, 255, 255, 0.35);
+  box-shadow: none;
   cursor: pointer;
   transition: all 0.25s ease;
 }

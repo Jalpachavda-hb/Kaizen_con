@@ -381,40 +381,49 @@ const ReportsTable: React.FC<Props> = ({ delegateName, onChanged }) => {
       {viewing && (
         <RecordDetailsModal
           title={`Report ${reportId(viewing.rec) !== undefined ? `#${reportId(viewing.rec)}` : "details"}`}
-          record={viewing.rec}
           onClose={() => setViewing(null)}
           summary={[
             ["Status", <StatusBadge key="s" status={effectiveStatus(viewing)} />],
-            ["Context", <ContextBadge key="c" context={recordContext(viewing.rec)} />],
-            ["Reason", reportReason(viewing.rec) ? REASON_LABEL[reportReason(viewing.rec)!] || reportReason(viewing.rec) : "—"],
-            ["Details", reportDetails(viewing.rec) || "—"],
+            ["Context", recordContext(viewing.rec) ? <ContextBadge key="c" context={recordContext(viewing.rec)} /> : undefined],
+            ["Reason", reportReason(viewing.rec) ? REASON_LABEL[reportReason(viewing.rec)!] || humanize(reportReason(viewing.rec)!) : undefined],
+            ["Details", reportDetails(viewing.rec)],
+            [
+              "Content type",
+              reportContentType(viewing.rec)
+                ? CONTENT_TYPE_LABEL[reportContentType(viewing.rec)!] || humanize(reportContentType(viewing.rec)!)
+                : undefined,
+            ],
             [
               "Content",
-              reportContentType(viewing.rec)
-                ? `${CONTENT_TYPE_LABEL[reportContentType(viewing.rec)!] || reportContentType(viewing.rec)}${reportContentId(viewing.rec) ? ` #${reportContentId(viewing.rec)}` : ""}`
-                : "—",
+              reportContentText(viewing.rec) ||
+                (reportContentMissing(viewing.rec) ? (
+                  <span key="m" className="italic text-gray-400 font-normal">Content no longer available</span>
+                ) : undefined),
             ],
+            ["Content author", reportContentAuthor(viewing.rec)],
+            ["Content status", reportContentStatus(viewing.rec) ? humanize(reportContentStatus(viewing.rec)!) : undefined],
             [
-              "Content text",
-              reportContentText(viewing.rec) || (reportContentMissing(viewing.rec) ? "Content no longer available" : "—"),
+              "Reporter",
+              reporterDelegateId(viewing.rec) !== undefined || reporterClientId(viewing.rec) ? (
+                <PersonCell key="rp" delegateId={reporterDelegateId(viewing.rec)} clientId={reporterClientId(viewing.rec)} delegateName={delegateName} />
+              ) : undefined,
             ],
-            ["Content author", reportContentAuthor(viewing.rec) || "—"],
-            ["Content status", reportContentStatus(viewing.rec) ? humanize(reportContentStatus(viewing.rec)!) : "—"],
-            ["Reporter", <PersonCell key="rp" delegateId={reporterDelegateId(viewing.rec)} clientId={reporterClientId(viewing.rec)} delegateName={delegateName} />],
             [
               "Reported user",
-              <PersonCell
-                key="ru"
-                delegateId={reportedDelegateId(viewing.rec)}
-                clientId={reportedClientId(viewing.rec)}
-                delegateName={delegateName}
-                name={reportedName(viewing.rec)}
-              />,
+              reportedDelegateId(viewing.rec) !== undefined || reportedClientId(viewing.rec) ? (
+                <PersonCell
+                  key="ru"
+                  delegateId={reportedDelegateId(viewing.rec)}
+                  clientId={reportedClientId(viewing.rec)}
+                  delegateName={delegateName}
+                  name={reportedName(viewing.rec)}
+                />
+              ) : undefined,
             ],
-            ["Reported", formatDateTime(recordCreatedAt(viewing.rec))],
-            ["Reviewed by", reportReviewedBy(viewing.rec) || "—"],
-            ["Reviewed at", formatDateTime(reportReviewedAt(viewing.rec))],
-            ["Admin note", reportAdminNote(viewing.rec) || "—"],
+            ["Reported on", recordCreatedAt(viewing.rec) ? formatDateTime(recordCreatedAt(viewing.rec)) : undefined],
+            ["Reviewed by", reportReviewedBy(viewing.rec)],
+            ["Reviewed on", reportReviewedAt(viewing.rec) ? formatDateTime(reportReviewedAt(viewing.rec)) : undefined],
+            ["Admin note", reportAdminNote(viewing.rec)],
           ]}
           footer={
             effectiveStatus(viewing) === "pending" && reportId(viewing.rec) !== undefined ? (

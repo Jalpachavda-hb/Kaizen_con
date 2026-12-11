@@ -8,6 +8,7 @@ import {
   DelegatesIcon,
 } from "../../icons/conferenceIcons";
 import { getSpeakers, getSessions, getDelegates, getCampaigns, BASE_URL } from "../../api/ApiPath";
+import { toSafeDescriptionHtml } from "../../utils/formatDescription";
 import { ConferenceAnalyticsChart } from "../../components/dashboard/ConferenceAnalyticsChart";
 
 interface SessionItem {
@@ -353,15 +354,22 @@ export default function Home() {
                         <h4 className="font-bold text-xs text-gray-900 dark:text-white truncate">
                           {s.title}
                         </h4>
-                        <p className="text-[11px] text-gray-500 truncate">
+                        <div className="text-[11px] text-gray-500 truncate">
                           {speaker ? (
                             <>
                               Speaker: <span className="font-semibold text-gray-700 dark:text-gray-300">Dr. {speaker.first_name} {speaker.last_name}</span> ({speaker.speciality || speaker.designation})
                             </>
+                          ) : s.description ? (
+                            <span
+                              className="[&_b]:font-semibold [&_strong]:font-semibold [&_b]:text-gray-700 dark:[&_b]:text-gray-300 [&_strong]:text-gray-700 dark:[&_strong]:text-gray-300"
+                              dangerouslySetInnerHTML={{
+                                __html: toSafeDescriptionHtml(s.description, { inline: true }),
+                              }}
+                            />
                           ) : (
-                            <span>{s.description || "Networking and refreshments"}</span>
+                            <span>Networking and refreshments</span>
                           )}
-                        </p>
+                        </div>
                       </div>
 
                       <div className="flex sm:flex-col items-center sm:items-end justify-between shrink-0 gap-1">

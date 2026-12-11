@@ -2,8 +2,8 @@ import { clearAuthSession } from "../services/sessionManager";
 
 // Base API Configuration
 // export const BASE_URL = 'https://34g3qd2p-8000.inc1.devtunnels.ms';
-// export const BASE_URL = 'http://192.168.29.201:8000';
-export const BASE_URL = 'https://api.kaizencon.in'; 
+export const BASE_URL = 'http://192.168.29.201:8000';
+// export const BASE_URL = 'https://api.kaizencon.in'; 
 export const API_BASE_URL = `${BASE_URL}/api`;
 
 //
@@ -533,7 +533,7 @@ export const deleteSpeaker = async (speakerId) => {
  * GET    /api/exibutor_company?id=        -> list (or single when id given)
  * POST   /api/exibutor_company            -> create / update (multipart; send id to update)
  * DELETE /api/exibutor_company/{company_id}
- * type is one of: "first" | "second" | "third" | "fourth"
+ * type is one of: "Solitaire" | "Platinum" | "Golden" | "Silver"
  */
 const parseApiError = (data, fallback) => {
   if (data) {

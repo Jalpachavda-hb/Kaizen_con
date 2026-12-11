@@ -92,7 +92,7 @@ export const reportContentStatus = (rec: ModerationRecord) => {
 };
 
 /** Resolve a `<prefix>_kind` / `<prefix>_ref` pair to a delegate id or client UUID. */
-const identity = (rec: ModerationRecord, prefix: "reporter" | "reported") => {
+const identity = (rec: ModerationRecord, prefix: "reporter" | "reported" | "blocker" | "blocked") => {
   const kind = pickString(rec, [`${prefix}_kind`])?.toLowerCase();
   const ref = pickString(rec, [`${prefix}_ref`]);
   if (!ref) return { delegateId: undefined, clientId: undefined };
@@ -123,10 +123,16 @@ export const BLOCK_STATUS_KEYS = ["moderation_status", "status", "review_status"
 export const blockId = (rec: ModerationRecord) => recordId(rec, ["block_id"]);
 export const blockReason = (rec: ModerationRecord) => pickString(rec, ["reason"]);
 /** BlockCreate: delegate_id / client_id = the user who blocked; blocked_* = the user who was blocked. */
-export const blockerDelegateId = (rec: ModerationRecord) => pickNumber(rec, ["blocker_delegate_id", "delegate_id"]);
-export const blockerClientId = (rec: ModerationRecord) => pickString(rec, ["blocker_client_id", "client_id"]);
-export const blockedDelegateId = (rec: ModerationRecord) => pickNumber(rec, ["blocked_delegate_id"]);
-export const blockedClientId = (rec: ModerationRecord) => pickString(rec, ["blocked_client_id"]);
+// The list API returns `<prefix>_kind` / `<prefix>_ref` pairs (as reports do); the explicit
+// id fields are kept as a fallback.
+export const blockerDelegateId = (rec: ModerationRecord) =>
+  identity(rec, "blocker").delegateId ?? pickNumber(rec, ["blocker_delegate_id", "delegate_id"]);
+export const blockerClientId = (rec: ModerationRecord) =>
+  identity(rec, "blocker").clientId ?? pickString(rec, ["blocker_client_id", "client_id"]);
+export const blockedDelegateId = (rec: ModerationRecord) =>
+  identity(rec, "blocked").delegateId ?? pickNumber(rec, ["blocked_delegate_id"]);
+export const blockedClientId = (rec: ModerationRecord) =>
+  identity(rec, "blocked").clientId ?? pickString(rec, ["blocked_client_id"]);
 export const blockContentType = (rec: ModerationRecord) => pickString(rec, ["content_type"]);
 export const blockContentId = (rec: ModerationRecord) => pickString(rec, ["content_id"]);
 
