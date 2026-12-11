@@ -1,8 +1,11 @@
 /**
- * ElevenLabs Speech-to-Text & Speaker Diarization Service
- * Endpoint: POST https://api.elevenlabs.io/v1/speech-to-text
- * Model: scribe_v1 / scribe_v1_base with diarize=true
+ * ElevenLabs service
+ *  - Speech-to-Text + diarization: POST /v1/speech-to-text (scribe_v1)
+ *  - Multilingual Text-to-Speech:  POST /v1/text-to-speech/{voice_id}
+ *    (eleven_multilingual_v2, or eleven_v3 for languages v2 lacks, e.g. Gujarati)
  */
+
+import { TTS_MODEL_CHAR_LIMIT, type TtsModelId } from "./elevenlabsLanguages";
 
 export interface TranscriptWord {
   text: string;
@@ -259,24 +262,148 @@ export async function transcribeAudio(
   });
 
   if (!response.ok) {
-    let errMessage = `ElevenLabs API error: ${response.status} ${response.statusText}`;
-    try {
-      const errJson = await response.json();
-      if (errJson?.detail?.message) {
-        errMessage = errJson.detail.message;
-      } else if (errJson?.detail) {
-        errMessage = typeof errJson.detail === "string" ? errJson.detail : JSON.stringify(errJson.detail);
-      } else if (errJson?.message) {
-        errMessage = errJson.message;
-      }
-    } catch {
-      // ignore json parse error
-    }
-    throw new Error(errMessage);
+    throw await parseElevenLabsError(response);
   }
 
   const result: TranscriptionResponse = await response.json();
   return result;
+}
+
+/**
+ * Error thrown for any non-2xx ElevenLabs response, with a readable message.
+ */
+export class ElevenLabsApiError extends Error {
+  status: number;
+  code: string;
+  constructor(message: string, status: number, code: string) {
+    super(message);
+    this.name = "ElevenLabsApiError";
+    this.status = status;
+    this.code = code;
+  }
+}
+
+async function parseElevenLabsError(response: Response): Promise<ElevenLabsApiError> {
+  let message = `ElevenLabs API error: ${response.status} ${response.statusText}`;
+  let code = "";
+  let rawStatus = "";
+  try {
+    const errJson = await response.json();
+    const detail = errJson?.detail;
+    if (detail && typeof detail === "object" && !Array.isArray(detail)) {
+      message = detail.message || message;
+      code = detail.code || "";
+      rawStatus = detail.status || "";
+    } else if (Array.isArray(detail)) {
+      // FastAPI validation errors
+      message = detail.map((d: { msg?: string }) => d?.msg || JSON.stringify(d)).join("; ");
+    } else if (typeof detail === "string") {
+      message = detail;
+    } else if (errJson?.message) {
+      message = errJson.message;
+    }
+  } catch {
+    // ignore json parse error
+  }
+
+  // Translate the common failure modes into actionable messages
+  if (rawStatus === "missing_permissions") {
+    const perm = message.match(/permission (\w+)/)?.[1] || "required";
+    message = `Your ElevenLabs API key does not have the "${perm}" permission. Edit the key in ElevenLabs → Developers → API Keys and enable it (or use an unrestricted key).`;
+    code = "missing_permissions";
+  } else if (response.status === 401) {
+    message = `Invalid ElevenLabs API key. ${message}`;
+  } else if (rawStatus === "voice_not_found" || code === "voice_not_found") {
+    message = "The configured ElevenLabs voice ID does not exist or is not in your account's voice library.";
+    code = "voice_not_found";
+  } else if (rawStatus === "quota_exceeded" || code === "quota_exceeded") {
+    message = `ElevenLabs character quota exceeded. ${message}`;
+    code = "quota_exceeded";
+  } else if (response.status === 429) {
+    message = `ElevenLabs rate limit reached — please wait a moment and retry. ${message}`;
+  }
+
+  return new ElevenLabsApiError(message, response.status, code || rawStatus);
+}
+
+/* ------------------------------------------------------------------ */
+/*  Text-to-Speech (multilingual)                                      */
+/* ------------------------------------------------------------------ */
+
+/** "George" — a premade ElevenLabs voice that works with all multilingual models. */
+export const DEFAULT_TTS_VOICE_ID = "JBFqnCBsd6RMkjVDRZzb";
+
+export const getDefaultVoiceId = (): string =>
+  (import.meta.env.VITE_ELEVENLABS_VOICE_ID || "").trim() || DEFAULT_TTS_VOICE_ID;
+
+export interface TextToSpeechOptions {
+  apiKey?: string;
+  voiceId?: string;
+  modelId: TtsModelId;
+  /** ISO 639-1 language code, e.g. "hi", "gu" */
+  languageCode?: string;
+  signal?: AbortSignal;
+}
+
+/**
+ * Generate speech with ElevenLabs. Returns an MP3 Blob ready for <audio>.
+ * POST https://api.elevenlabs.io/v1/text-to-speech/{voice_id}
+ */
+export async function textToSpeech(text: string, options: TextToSpeechOptions): Promise<Blob> {
+  const apiKey = (options.apiKey || getElevenLabsApiKey()).trim();
+  if (!apiKey) {
+    throw new ElevenLabsApiError("ElevenLabs API Key is missing.", 0, "missing_key");
+  }
+  const clean = text.normalize("NFC").trim();
+  if (!clean) {
+    throw new ElevenLabsApiError("Please enter some text to speak.", 0, "empty_text");
+  }
+  const limit = TTS_MODEL_CHAR_LIMIT[options.modelId];
+  if (clean.length > limit) {
+    throw new ElevenLabsApiError(
+      `Text is too long for ${options.modelId} (${clean.length}/${limit} characters).`,
+      0,
+      "text_too_long"
+    );
+  }
+
+  const voiceId = (options.voiceId || getDefaultVoiceId()).trim();
+  if (!/^[A-Za-z0-9]{10,40}$/.test(voiceId)) {
+    throw new ElevenLabsApiError(`"${voiceId}" is not a valid ElevenLabs voice ID.`, 0, "voice_not_found");
+  }
+
+  const send = (includeLanguage: boolean) => {
+    const body: Record<string, unknown> = { text: clean, model_id: options.modelId };
+    // eleven_multilingual_v2 infers language from the text and rejects language_code;
+    // eleven_v3 accepts it as a hint, which helps for short/ambiguous text.
+    if (includeLanguage && options.languageCode) body.language_code = options.languageCode;
+    return fetch(
+      `https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(voiceId)}?output_format=mp3_44100_128`,
+      {
+        method: "POST",
+        headers: { "xi-api-key": apiKey, "Content-Type": "application/json", Accept: "audio/mpeg" },
+        body: JSON.stringify(body),
+        signal: options.signal,
+      }
+    );
+  };
+
+  const wantsLanguage = options.modelId === "eleven_v3" && !!options.languageCode;
+  let response = await send(wantsLanguage);
+  if (!response.ok && wantsLanguage && response.status === 400) {
+    // Model refused the language_code hint: retry once without it
+    const err = await parseElevenLabsError(response.clone());
+    if (/language/i.test(err.message)) response = await send(false);
+  }
+  if (!response.ok) {
+    throw await parseElevenLabsError(response);
+  }
+
+  const blob = await response.blob();
+  if (blob.size === 0) {
+    throw new ElevenLabsApiError("ElevenLabs returned empty audio.", response.status, "empty_audio");
+  }
+  return blob.type.startsWith("audio/") ? blob : new Blob([blob], { type: "audio/mpeg" });
 }
 
 /**

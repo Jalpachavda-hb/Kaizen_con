@@ -9,9 +9,17 @@ import {
   formatTimestamp,
   getElevenLabsApiKey,
   setElevenLabsApiKey,
+  textToSpeech,
+  getDefaultVoiceId,
   TranscriptionResponse,
   DiarizedTurn,
 } from "../../services/elevenlabsService";
+import {
+  APP_LANGUAGES,
+  TTS_LANGUAGES,
+  TTS_MODEL_CHAR_LIMIT,
+  getLanguage,
+} from "../../services/elevenlabsLanguages";
 import { generateClinicalSummary } from "../../api/ApiPath";
 import {
   MicrophoneIcon,
@@ -82,6 +90,21 @@ export default function LiveTranscriptPage() {
   const [apiKey, setApiKeyState] = useState<string>(getElevenLabsApiKey());
   const [showApiKeyModal, setShowApiKeyModal] = useState<boolean>(false);
   const [tempApiKey, setTempApiKey] = useState<string>("");
+
+  // Spoken language for transcription (drives Scribe + browser recognition)
+  const [languageId, setLanguageId] = useState<string>("en");
+  const languageRef = useRef(getLanguage("en"));
+
+  // Text-to-Speech (ElevenLabs multilingual)
+  const [ttsLangId, setTtsLangId] = useState<string>("en");
+  const [ttsText, setTtsText] = useState<string>(getLanguage("en").sampleText);
+  const [ttsVoiceId, setTtsVoiceId] = useState<string>(getDefaultVoiceId());
+  const [isGeneratingSpeech, setIsGeneratingSpeech] = useState<boolean>(false);
+  const [ttsAudioUrl, setTtsAudioUrl] = useState<string | null>(null);
+  const [ttsError, setTtsError] = useState<string | null>(null);
+  const [ttsMeta, setTtsMeta] = useState<string>("");
+  const ttsAudioRef = useRef<HTMLAudioElement | null>(null);
+  const ttsAbortRef = useRef<AbortController | null>(null);
 
   // Input Selection Tab
   const [activeTab, setActiveTab] = useState<InputTab>("record");
@@ -269,7 +292,8 @@ export default function LiveTranscriptPage() {
       modelId: "scribe_v1",
       diarize: false,
       tagAudioEvents: false,
-      languageCode: "eng",
+      // Read from the ref so a language switch mid-recording applies to the next phrase
+      languageCode: languageRef.current.scribe,
     })
       .then((res) => {
         scribeFailuresRef.current = 0;
@@ -297,7 +321,8 @@ export default function LiveTranscriptPage() {
   // Remove words already attached to a previous slice from new browser text
   const stripConsumed = (text: string, consumed: string): string => {
     if (!consumed) return text;
-    const norm = (w: string) => w.toLowerCase().replace(/[^\p{L}\p{N}']/gu, "");
+    // \p{M} keeps Indic vowel signs (matras) so Hindi/Gujarati words compare correctly
+    const norm = (w: string) => w.toLowerCase().replace(/[^\p{L}\p{M}\p{N}']/gu, "");
     const words = text.trim().split(/\s+/);
     const used = consumed.trim().split(/\s+/);
     let i = 0;
@@ -373,8 +398,9 @@ export default function LiveTranscriptPage() {
       const recognition = new SpeechRecognitionAPI();
       recognition.continuous = true;
       recognition.interimResults = true;
-      const navLang = navigator.language || "en-US";
-      recognition.lang = navLang.toLowerCase().startsWith("en") ? navLang : "en-US";
+      // Use the selected language; for auto-detect fall back to the browser locale
+      // (Web Speech has no auto-detect, Scribe refines the text afterwards).
+      recognition.lang = languageRef.current.bcp47 || navigator.language || "en-US";
       recognitionRef.current = recognition;
 
       recognition.onresult = (event: any) => {
@@ -673,7 +699,7 @@ export default function LiveTranscriptPage() {
         modelId: "scribe_v1",
         diarize: false,
         tagAudioEvents: true,
-        languageCode: "eng",
+        languageCode: languageRef.current.scribe,
       });
 
       setTranscriptionResult(response);
@@ -715,8 +741,102 @@ export default function LiveTranscriptPage() {
     success("ElevenLabs API Key saved successfully!");
   };
 
+  /**
+   * Switch the spoken language. Works mid-recording without a reload:
+   * the next Scribe phrase uses the new code and browser recognition restarts.
+   */
+  const handleLanguageChange = (id: string) => {
+    const lang = getLanguage(id);
+    // Commit what was heard in the old language before switching
+    if (isRecordingRef.current) flushSlice();
+    setLanguageId(lang.id);
+    languageRef.current = lang;
+    if (isRecordingRef.current) {
+      webSpeechDisabledRef.current = false;
+      webSpeechFailuresRef.current = 0;
+      startWebSpeech();
+      info(`Now transcribing in ${lang.label}.`);
+    }
+  };
+
+  // Release generated TTS audio object URLs
+  useEffect(() => {
+    return () => {
+      if (ttsAudioUrl) URL.revokeObjectURL(ttsAudioUrl);
+    };
+  }, [ttsAudioUrl]);
+
+  useEffect(() => {
+    return () => ttsAbortRef.current?.abort();
+  }, []);
+
+  const handleTtsLanguageChange = (id: string) => {
+    const prev = getLanguage(ttsLangId);
+    const next = getLanguage(id);
+    setTtsLangId(next.id);
+    setTtsError(null);
+    // Swap in the sample sentence only if the user hasn't typed their own text
+    if (!ttsText.trim() || ttsText === prev.sampleText) setTtsText(next.sampleText);
+  };
+
+  /**
+   * Generate speech with ElevenLabs in the selected language and play it.
+   */
+  const handleGenerateSpeech = async () => {
+    const lang = getLanguage(ttsLangId);
+    if (!lang.ttsModel) return;
+    const key = (apiKey || getElevenLabsApiKey()).trim();
+    if (!key) {
+      setTempApiKey("");
+      setShowApiKeyModal(true);
+      toastError("Please provide an ElevenLabs API Key to generate speech.");
+      return;
+    }
+
+    ttsAbortRef.current?.abort();
+    const controller = new AbortController();
+    ttsAbortRef.current = controller;
+    setIsGeneratingSpeech(true);
+    setTtsError(null);
+
+    try {
+      const blob = await textToSpeech(ttsText, {
+        apiKey: key,
+        voiceId: ttsVoiceId,
+        modelId: lang.ttsModel,
+        languageCode: lang.iso1,
+        signal: controller.signal,
+      });
+      const url = URL.createObjectURL(blob);
+      setTtsAudioUrl(url);
+      setTtsMeta(`${lang.label} • ${lang.ttsModel} • ${(blob.size / 1024).toFixed(0)} KB`);
+      // Play once React has attached the new src
+      requestAnimationFrame(() => {
+        ttsAudioRef.current?.play().catch((err) => {
+          console.warn("TTS autoplay blocked:", err);
+          info("Audio ready — press play to listen.");
+        });
+      });
+      success(`Speech generated in ${lang.label}.`);
+    } catch (err: unknown) {
+      if (err instanceof DOMException && err.name === "AbortError") return;
+      console.error("ElevenLabs TTS error:", err);
+      const msg = err instanceof Error ? err.message : "Speech generation failed.";
+      setTtsError(msg);
+      toastError(msg);
+    } finally {
+      if (ttsAbortRef.current === controller) {
+        ttsAbortRef.current = null;
+        setIsGeneratingSpeech(false);
+      }
+    }
+  };
+
+  const ttsLang = getLanguage(ttsLangId);
+  const ttsCharLimit = ttsLang.ttsModel ? TTS_MODEL_CHAR_LIMIT[ttsLang.ttsModel] : 0;
+
   // Seek audio playback
-  const handleSeekAudio = (timeInSeconds: number) => {
+  const handleSeekAudio =(timeInSeconds: number) => {
     if (audioPlayerRef.current) {
       audioPlayerRef.current.currentTime = timeInSeconds;
       audioPlayerRef.current.play().catch(() => { });
@@ -924,6 +1044,26 @@ export default function LiveTranscriptPage() {
                   </div>
                 </div>
 
+                {/* Spoken language selector (applies live, no reload needed) */}
+                <div className="mb-4 flex items-center justify-between gap-3">
+                  <label htmlFor="sttLanguage" className="text-xs font-semibold text-gray-600 dark:text-gray-300">
+                    Spoken Language
+                  </label>
+                  <select
+                    id="sttLanguage"
+                    value={languageId}
+                    onChange={(e) => handleLanguageChange(e.target.value)}
+                    disabled={isTranscribing}
+                    className="px-2.5 py-1.5 text-xs rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-gray-800 dark:text-gray-200 focus:outline-none focus:ring-1 focus:ring-indigo-500 min-w-[180px]"
+                  >
+                    {APP_LANGUAGES.map((l) => (
+                      <option key={l.id} value={l.id}>
+                        {l.id === "auto" ? l.label : `${l.label} (${l.nativeLabel})`}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
                 {/* TAB 1: LIVE MICROPHONE REAL-TIME DICTATION */}
                 {activeTab === "record" && (
                   <div className="space-y-4">
@@ -1107,6 +1247,95 @@ export default function LiveTranscriptPage() {
                       onPlay={() => setIsPlayingAudio(true)}
                       onPause={() => setIsPlayingAudio(false)}
                     />
+                  </div>
+                )}
+              </div>
+
+              {/* TEXT-TO-SPEECH CARD (ElevenLabs multilingual) */}
+              <div className="bg-white dark:bg-gray-800 rounded-xl p-5 border border-gray-200 dark:border-gray-700 shadow-xs space-y-3">
+                <div className="flex items-center justify-between border-b border-gray-100 dark:border-gray-700 pb-3">
+                  <h3 className="text-base font-bold text-gray-900 dark:text-white flex items-center gap-2">
+                    <AudioSpeakerIcon className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
+                    <span>Text to Speech</span>
+                  </h3>
+                  <select
+                    aria-label="Speech language"
+                    value={ttsLangId}
+                    onChange={(e) => handleTtsLanguageChange(e.target.value)}
+                    disabled={isGeneratingSpeech}
+                    className="px-2.5 py-1.5 text-xs rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-gray-800 dark:text-gray-200 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                  >
+                    {TTS_LANGUAGES.map((l) => (
+                      <option key={l.id} value={l.id}>
+                        {l.label} ({l.nativeLabel})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <textarea
+                  rows={4}
+                  lang={ttsLang.iso1}
+                  dir={ttsLang.iso1 === "ar" ? "rtl" : "auto"}
+                  value={ttsText}
+                  onChange={(e) => {
+                    setTtsText(e.target.value);
+                    setTtsError(null);
+                  }}
+                  placeholder={`Type ${ttsLang.label} text to speak...`}
+                  className="w-full p-3 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 text-sm text-gray-800 dark:text-gray-200 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                />
+                <div className="flex items-center justify-between text-[11px] text-gray-400">
+                  <span>
+                    Model: <span className="font-mono">{ttsLang.ttsModel}</span>
+                  </span>
+                  <span className={ttsText.length > ttsCharLimit ? "text-rose-600 font-semibold" : ""}>
+                    {ttsText.length}/{ttsCharLimit}
+                  </span>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <label htmlFor="ttsVoiceId" className="text-[11px] font-semibold text-gray-500 dark:text-gray-400 shrink-0">
+                    Voice ID
+                  </label>
+                  <input
+                    id="ttsVoiceId"
+                    type="text"
+                    value={ttsVoiceId}
+                    onChange={(e) => setTtsVoiceId(e.target.value.trim())}
+                    className="flex-1 px-2.5 py-1 text-xs rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 text-gray-800 dark:text-gray-200 font-mono focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                  />
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleGenerateSpeech}
+                  disabled={isGeneratingSpeech || !ttsText.trim() || ttsText.length > ttsCharLimit}
+                  className="w-full py-2.5 px-4 rounded-xl font-semibold text-sm transition-all flex items-center justify-center gap-2 cursor-pointer bg-indigo-600 hover:bg-indigo-700 text-white shadow-md disabled:bg-gray-200 dark:disabled:bg-gray-700 disabled:text-gray-400 disabled:shadow-none disabled:cursor-not-allowed"
+                >
+                  {isGeneratingSpeech ? (
+                    <>
+                      <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                      <span>Generating {ttsLang.label} speech...</span>
+                    </>
+                  ) : (
+                    <>
+                      <PlayIcon className="w-4 h-4" />
+                      <span>Speak in {ttsLang.label}</span>
+                    </>
+                  )}
+                </button>
+
+                {ttsError && (
+                  <div role="alert" className="p-2.5 rounded-lg text-xs bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800">
+                    {ttsError}
+                  </div>
+                )}
+
+                {ttsAudioUrl && (
+                  <div className="p-3 rounded-lg bg-gray-100 dark:bg-gray-750 border border-gray-200 dark:border-gray-700">
+                    <div className="mb-1.5 text-[11px] text-gray-500 dark:text-gray-400">{ttsMeta}</div>
+                    <audio ref={ttsAudioRef} src={ttsAudioUrl} controls className="w-full h-8" />
                   </div>
                 )}
               </div>
