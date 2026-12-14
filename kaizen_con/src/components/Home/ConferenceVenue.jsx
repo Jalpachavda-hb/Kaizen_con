@@ -5,6 +5,7 @@ import { IoBedOutline } from 'react-icons/io5';
 import { LuUtensils, LuMapPin } from 'react-icons/lu';
 import { FaLocationDot } from 'react-icons/fa6';
 
+import BtnShapes from '../Common/BtnShapes';
 export default function ConferenceVenue() {
   const googleMapsUrl =
     'https://www.google.com/maps/search/?api=1&query=Hyatt+Regency+Ahmedabad+Ashram+Road+Gujarat';
@@ -129,9 +130,10 @@ export default function ConferenceVenue() {
                 href={googleMapsUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="kz-venue-map-btn"
+                className="kz-venue-map-btn kz-btn-fx"
                 aria-label="View Hyatt Regency Ahmedabad on Google Maps"
               >
+                <BtnShapes />
                 <span>View on Map</span>
                 <svg
                   className="kz-venue-btn-arrow"

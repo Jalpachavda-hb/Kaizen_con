@@ -31,6 +31,7 @@ import {
 } from 'react-icons/lu';
 import './ProgrammePage.css';
 
+import BtnShapes from '../components/Common/BtnShapes';
 function decodeHtml(text) {
   return text
     .replace(/&nbsp;/gi, ' ')
@@ -1047,10 +1048,15 @@ export default function ProgrammePage() {
               type="button"
               onClick={fetchProgrammeData}
               style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
                 background: '#be123c',
                 color: '#ffffff',
                 border: 'none',
-                padding: '13px 21px',
+                height: '48px',
+                padding: '0 21px',
+                boxSizing: 'border-box',
                 borderRadius: '10px',
                 boxShadow: 'none',
                 fontSize: '0.82rem',
@@ -1617,9 +1623,10 @@ export default function ProgrammePage() {
             <div className="kz-modal-footer">
               <button
                 type="button"
-                className="kz-modal-dismiss-btn"
+                className="kz-modal-dismiss-btn kz-btn-fx"
                 onClick={() => setSelectedSession(null)}
               >
+                <BtnShapes />
                 Close
               </button>
             </div>

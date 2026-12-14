@@ -127,8 +127,11 @@
 .kz-assistant-pill-btn {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 10px;
-  padding: 13px 21px;
+  height: 48px;
+  padding: 0 21px;
+  box-sizing: border-box;
   border-radius: 10px;
   font-size: 0.88rem;
   font-weight: 600;
@@ -216,11 +219,12 @@
 }
 
 .kz-chat-ai-badge {
-  width: 44px;
-  height: 44px;
-  border-radius: 12px;
-  background: linear-gradient(135deg, #6A2C72 0%, #461B4E 100%);
-  border: 1px solid rgba(255, 255, 255, 0.2);
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  overflow: hidden;
+  background: #ffffff;
+  border: 2px solid rgba(255, 255, 255, 0.6);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -425,11 +429,20 @@
   box-sizing: border-box;
 }
 
+.kz-chat-ai-badge .kz-kai-img,
+.kz-ai-avatar .kz-kai-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
 .kz-ai-avatar {
-  width: 36px;
-  height: 36px;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
-  background: rgba(85, 53, 94, 0.08);
+  overflow: hidden;
+  background: #ffffff;
   border: 1px solid rgba(85, 53, 94, 0.2);
   color: #55355E;
   display: flex;
@@ -1014,7 +1027,8 @@
     white-space: normal;
     text-align: center;
     font-size: 0.78rem;
-    padding: 7px 12px;
+    height: 48px;
+    padding: 0 21px;
     line-height: 1.3;
   }
 
@@ -1035,9 +1049,9 @@
   }
 
   .kz-chat-ai-badge {
-    width: 38px;
-    height: 38px;
-    min-width: 38px;
+    width: 42px;
+    height: 42px;
+    min-width: 42px;
   }
 
   .kz-chat-ai-badge svg {
@@ -1091,9 +1105,9 @@
   }
 
   .kz-ai-avatar {
-    width: 32px;
-    height: 32px;
-    min-width: 32px;
+    width: 36px;
+    height: 36px;
+    min-width: 36px;
     flex-shrink: 0;
   }
 

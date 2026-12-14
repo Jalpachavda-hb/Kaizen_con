@@ -1114,7 +1114,9 @@
   font-family: 'Roboto', sans-serif;
   font-size: 0.95rem;
   font-weight: 600;
-  padding: 13px 21px;
+  height: 48px;
+  padding: 0 21px;
+  box-sizing: border-box;
   border-radius: 10px;
   text-decoration: none;
   box-shadow: none;

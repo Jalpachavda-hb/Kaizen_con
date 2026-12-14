@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import './Hero.css';
 import CountdownCard from './CountdownCard';
 
+import BtnShapes from '../Common/BtnShapes';
 export default function Hero() {
   const [isAiModalOpen, setIsAiModalOpen] = useState(false);
 
@@ -79,9 +80,10 @@ export default function Hero() {
                 href="https://rxregistrations.com/kaizencon2027/"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="kz-btn kz-btn-primary"
+                className="kz-btn kz-btn-primary kz-btn-fx"
                 aria-label="Register Now for KaizenCon 2027"
               >
+                <BtnShapes />
                 <span>Register Now</span>
                 <svg className="kz-btn-arrow" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
                   <path d="M3 8H13M13 8L9 4M13 8L9 12" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
@@ -91,9 +93,10 @@ export default function Hero() {
               <button
                 type="button"
                 onClick={() => setIsAiModalOpen(true)}
-                className="kz-btn kz-btn-ai-course"
+                className="kz-btn kz-btn-ai-course kz-btn-fx"
                 aria-label="Register AI Course - View details and options"
               >
+                <BtnShapes />
                 <span>Register AI Course</span>
                 <svg className="kz-btn-arrow" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
                   <path d="M3 8H13M13 8L9 4M13 8L9 12" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
@@ -186,9 +189,10 @@ export default function Hero() {
                     href="https://rxregistrations.com/kaizencon2027/aicourse.php"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="kz-regmodal-btn kz-regmodal-btn-course"
+                    className="kz-regmodal-btn kz-regmodal-btn-course kz-btn-fx"
                     onClick={() => setIsAiModalOpen(false)}
                   >
+                    <BtnShapes />
                     <span>Proceed to AI Course Only</span>
                     <svg className="kz-btn-arrow" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
                       <path d="M3 8H13M13 8L9 4M13 8L9 12" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
@@ -234,9 +238,10 @@ export default function Hero() {
                     href="https://rxregistrations.com/kaizencon2027/"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="kz-regmodal-btn kz-regmodal-btn-event"
+                    className="kz-regmodal-btn kz-regmodal-btn-event kz-btn-fx"
                     onClick={() => setIsAiModalOpen(false)}
                   >
+                    <BtnShapes />
                     <span>Register for Full Conference</span>
                     <svg className="kz-btn-arrow" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
                       <path d="M3 8H13M13 8L9 4M13 8L9 12" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />

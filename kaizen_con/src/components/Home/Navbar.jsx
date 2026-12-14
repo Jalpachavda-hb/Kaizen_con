@@ -6,6 +6,7 @@ import logoImg from '../../assets/home/logokaizecon.png';
 import navbarLeftImg from '../../assets/home/navbarleft_bg.png';
 import navbarRightImg from '../../assets/home/navbarright.png';
 
+import BtnShapes from '../Common/BtnShapes';
 const navItems = [
   { id: 'home', label: 'Home', href: '/' },
   { id: 'about', label: 'About', href: '/about' },
@@ -322,10 +323,11 @@ export default function Navbar() {
             <li className="kaizen-nav-item">
               <button
                 type="button"
-                className="kaizen-nav-link kaizen-nav-explore"
+                className="kaizen-nav-link kaizen-nav-explore kz-btn-fx"
                 onClick={() => window.dispatchEvent(new Event('kz-tour-start'))}
                 aria-label="Explore KaizenCon"
               >
+                <BtnShapes />
                 Explore
               </button>
             </li>
@@ -336,11 +338,12 @@ export default function Navbar() {
                 type="button"
                 onClick={handleDownloadBrochure}
                 disabled={isDownloading}
-                className={`kaizen-nav-brochure-btn ${isDownloading ? 'is-loading' : ''}`}
+                className={`kaizen-nav-brochure-btn ${isDownloading ? 'is-loading' : ''} kz-btn-fx`}
                 aria-label="Download Conference Brochure"
                 title="Download KaizenCon 2027 Brochure"
                 data-tour="brochure"
               >
+                <BtnShapes />
                 {isDownloading ? (
                   <>
                     <svg

@@ -4,6 +4,7 @@ import { TOUR_STEPS } from './tourSteps';
 import { getTourStatus, setTourStatus } from './tourStorage';
 import './WebsiteTour.css';
 
+import BtnShapes from '../Common/BtnShapes';
 const MOBILE_QUERY = '(max-width: 1024px)';
 const TOTAL = TOUR_STEPS.length;
 
@@ -449,7 +450,8 @@ export default function WebsiteTour() {
             Take a short tour of the programme, faculty, KAI, venue, and how to contact the team.
           </p>
           <div className="kz-tour-invite-actions">
-            <button type="button" className="kz-tour-btn kz-tour-btn-next" onClick={startTour}>
+            <button type="button" className="kz-tour-btn kz-tour-btn-next kz-btn-fx" onClick={startTour}>
+              <BtnShapes />
               Start tour
             </button>
             <button type="button" className="kz-tour-invite-later" onClick={dismissInvite}>
@@ -537,20 +539,22 @@ export default function WebsiteTour() {
             <div className="kz-tour-actions">
               <button
                 type="button"
-                className="kz-tour-btn kz-tour-btn-prev"
+                className="kz-tour-btn kz-tour-btn-prev kz-btn-fx kz-btn-fx--plum"
                 onClick={() => setStepIndex((index) => Math.max(0, index - 1))}
                 disabled={stepIndex === 0}
               >
+                <BtnShapes />
                 Previous
               </button>
               <button
                 type="button"
-                className="kz-tour-btn kz-tour-btn-next"
+                className="kz-tour-btn kz-tour-btn-next kz-btn-fx"
                 onClick={() => {
                   if (isLast) finishTour();
                   else setStepIndex((index) => index + 1);
                 }}
               >
+                <BtnShapes />
                 {isLast ? 'Finish tour' : 'Next'}
               </button>
             </div>

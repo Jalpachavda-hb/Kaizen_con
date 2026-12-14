@@ -54,12 +54,12 @@
 .kz-programme-hero-section {
   position: relative;
   background: linear-gradient(135deg, #ffffff 0%, #fdf8fb 40%, #faf3f8 75%, #f7f1f9 100%);
-  padding: 26px 0 24px 0;
+  padding: 70px 0 70px 0;
   display: flex;
   align-items: center;
   justify-content: center;
   border-bottom: 1px solid rgba(85, 53, 94, 0.07);
-  margin-bottom: 20px;
+  margin-bottom: 80px;
   overflow: hidden;
   box-sizing: border-box;
 }
@@ -250,8 +250,11 @@
 .kz-view-tab-btn {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 8px;
-  padding: 13px 21px;
+  height: 48px;
+  padding: 0 21px;
+  box-sizing: border-box;
   font-size: 0.8875rem;
   font-weight: 600;
   font-family: inherit;
@@ -314,11 +317,12 @@
 
 .kz-search-input {
   width: 100%;
-  padding: 9px 32px 9px 38px;
+  height: 48px;
+  padding: 0 32px 0 38px;
   font-size: 0.875rem;
   font-weight: 400;
   font-family: inherit;
-  border-radius: 9px;
+  border-radius: 10px;
   border: 1.5px solid rgba(85, 53, 94, 0.16);
   background: #ffffff;
   color: var(--kz-text-dark);
@@ -357,9 +361,9 @@
 
 .kz-filter-toggle-btn {
   position: relative;
-  width: 40px;
-  height: 40px;
-  border-radius: 9px;
+  width: 48px;
+  height: 48px;
+  border-radius: 10px;
   border: 1.5px solid rgba(85, 53, 94, 0.16);
   background: #ffffff;
   color: #4a2c53;
@@ -368,6 +372,7 @@
   justify-content: center;
   cursor: pointer;
   transition: all 0.2s ease;
+  box-sizing: border-box;
 }
 
 .kz-filter-toggle-btn:hover,
@@ -1915,11 +1920,16 @@
 }
 
 .kz-modal-dismiss-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   background-color: var(--kz-brand-magenta);
   color: #ffffff;
   border: none;
   border-radius: 10px;
-  padding: 13px 21px;
+  height: 48px;
+  padding: 0 21px;
+  box-sizing: border-box;
   box-shadow: none;
   font-size: 0.8875rem;
   font-weight: 600;
@@ -1986,7 +1996,7 @@
 /* Small Tablets & Mobile (<= 768px) */
 @media (max-width: 768px) {
   .kz-programme-page-wrapper {
-    padding: 24px 0 60px 0;
+    padding: 0 0 60px 0;
   }
   .kz-programme-container {
     padding: 0 16px;
@@ -2138,7 +2148,9 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
-  padding: 13px 21px;
+  height: 48px;
+  padding: 0 21px;
+  box-sizing: border-box;
   font-size: 0.85rem;
   font-weight: 600;
   font-family: inherit;

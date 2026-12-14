@@ -1,7 +1,65 @@
-import React from 'react';
+import { useEffect, useState } from 'react';
 import './HomeSections.css';
+import { getSchedules, getSpeakers, getDelegates } from '../../Apipath';
+
+// Conference length is fixed: 1–3 January 2027
+const CONFERENCE_DAYS = 3;
+
+// Pull the results array out of a { results: [...] } response (or a bare array)
+const toList = (res) => {
+  if (res.status !== 'fulfilled') return null;
+  const data = res.value;
+  if (Array.isArray(data?.results)) return data.results;
+  if (Array.isArray(data)) return data;
+  return null;
+};
+
+// null = still loading / request failed → show a dash instead of a wrong number
+const formatCount = (n) => (typeof n === 'number' ? n.toLocaleString('en-IN') : '–');
 
 export default function StatsSection() {
+  const [counts, setCounts] = useState({
+    sessions: null,
+    speakers: null,
+    delegates: null,
+    cities: null,
+  });
+
+  useEffect(() => {
+    let cancelled = false;
+
+    Promise.allSettled([getSchedules(), getSpeakers(), getDelegates()]).then(
+      ([schedulesRes, speakersRes, delegatesRes]) => {
+        if (cancelled) return;
+
+        const schedules = toList(schedulesRes);
+        const speakers = toList(speakersRes)?.filter(
+          (s) => s.is_active !== false && !s.is_deleted
+        );
+        const delegates = toList(delegatesRes);
+
+        const cities = speakers
+          ? new Set(
+              speakers
+                .map((s) => (s.city || '').trim().toLowerCase())
+                .filter(Boolean)
+            ).size
+          : null;
+
+        setCounts({
+          sessions: schedules ? schedules.length : null,
+          speakers: speakers ? speakers.length : null,
+          delegates: delegates ? delegates.length : null,
+          cities,
+        });
+      }
+    );
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   return (
     <section className="kz-stats-section" id="highlights">
       <div className="kz-section-container">
@@ -42,7 +100,7 @@ export default function StatsSection() {
                 </svg>
               </div>
               <div className="kz-metric-card-body">
-                <div className="kz-metric-number">3</div>
+                <div className="kz-metric-number">{CONFERENCE_DAYS}</div>
                 <div className="kz-metric-label">Days</div>
                 <div className="kz-metric-divider" />
                 <div className="kz-metric-detail">
@@ -64,7 +122,7 @@ export default function StatsSection() {
                 </svg>
               </div>
               <div className="kz-metric-card-body">
-                <div className="kz-metric-number">50+</div>
+                <div className="kz-metric-number">{formatCount(counts.sessions)}</div>
                 <div className="kz-metric-label">Scientific Sessions</div>
                 <div className="kz-metric-divider" />
                 <div className="kz-metric-detail">Across 2 halls</div>
@@ -82,10 +140,12 @@ export default function StatsSection() {
                 </svg>
               </div>
               <div className="kz-metric-card-body">
-                <div className="kz-metric-number">50+</div>
+                <div className="kz-metric-number">{formatCount(counts.speakers)}</div>
                 <div className="kz-metric-label">Expert Faculty</div>
                 <div className="kz-metric-divider" />
-                <div className="kz-metric-detail">From 20+ cities</div>
+                <div className="kz-metric-detail">
+                  {counts.cities ? `From ${counts.cities} cities` : 'From across India'}
+                </div>
               </div>
             </div>
 
@@ -100,7 +160,7 @@ export default function StatsSection() {
                 </svg>
               </div>
               <div className="kz-metric-card-body">
-                <div className="kz-metric-number">350+</div>
+                <div className="kz-metric-number">{formatCount(counts.delegates)}</div>
                 <div className="kz-metric-label">Delegates</div>
                 <div className="kz-metric-divider" />
                 <div className="kz-metric-detail">International audience</div>

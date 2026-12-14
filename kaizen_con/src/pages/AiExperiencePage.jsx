@@ -4,6 +4,7 @@ import './AiExperiencePage.css';
 import { askKnowledgeChat } from '../Apipath';
 import ChatMessageContent from '../components/Common/ChatMessageContent';
 
+import BtnShapes from '../components/Common/BtnShapes';
 // Preset queries for Section 02 AI Assistant
 const ASSISTANT_PRESETS = [
   {
@@ -672,7 +673,8 @@ export default function AiExperiencePage() {
                       value={userQuestion}
                       onChange={(e) => setUserQuestion(e.target.value)}
                     />
-                    <button type="submit" className="kz-interactive-btn">
+                    <button type="submit" className="kz-interactive-btn kz-btn-fx">
+                      <BtnShapes />
                       Submit Anonymously
                     </button>
                   </form>
@@ -900,15 +902,17 @@ export default function AiExperiencePage() {
             </p>
 
             <div className="kz-knowledge-cta-row">
-              <Link to="/programme" className="kz-btn-gradient">
+              <Link to="/programme" className="kz-btn-gradient kz-btn-fx">
+                <BtnShapes />
                 <span>Explore Programme</span>
                 <span className="kz-btn-arrow">→</span>
               </Link>
               <button
                 type="button"
                 onClick={() => setShowFlowModal(true)}
-                className="kz-btn-outline"
+                className="kz-btn-outline kz-btn-fx kz-btn-fx--plum"
               >
+                <BtnShapes />
                 <span>See the Flow</span>
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                   <circle cx="12" cy="12" r="10" />
@@ -1062,15 +1066,17 @@ export default function AiExperiencePage() {
 
               {/* Buttons from User Specification */}
               <div className="kz-query-actions-row">
-                <Link to="/programme" className="kz-btn-knowledge-primary">
+                <Link to="/programme" className="kz-btn-knowledge-primary kz-btn-fx">
+                  <BtnShapes />
                   <span>Explore Programme</span>
                   <span className="kz-btn-arrow">→</span>
                 </Link>
                 <button
                   type="button"
                   onClick={() => scrollToSection('assistant')}
-                  className="kz-btn-knowledge-secondary"
+                  className="kz-btn-knowledge-secondary kz-btn-fx kz-btn-fx--plum"
                 >
+                  <BtnShapes />
                   <span>Try the AI Assistant</span>
                   <span className="kz-btn-arrow">↑</span>
                 </button>
@@ -1130,9 +1136,10 @@ export default function AiExperiencePage() {
             <div className="kz-flow-modal-footer">
               <button
                 type="button"
-                className="kz-btn-gradient"
+                className="kz-btn-gradient kz-btn-fx"
                 onClick={() => setShowFlowModal(false)}
               >
+                <BtnShapes />
                 Close Architecture View
               </button>
             </div>

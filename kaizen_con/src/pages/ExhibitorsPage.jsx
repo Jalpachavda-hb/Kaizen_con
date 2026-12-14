@@ -13,6 +13,7 @@ import {
 import { getExhibitorCompanies, getImageUrl } from '../Apipath';
 import './ExhibitorsPage.css';
 
+import BtnShapes from '../components/Common/BtnShapes';
 const TIER_DEFINITIONS = [
   {
     key: 'solitaire',
@@ -351,12 +352,13 @@ export default function ExhibitorsPage() {
           <div className="kz-exh-card-footer">
             <button
               type="button"
-              className="kz-exh-btn-details"
+              className="kz-exh-btn-details kz-btn-fx"
               onClick={(e) => {
                 e.stopPropagation();
                 setActiveExhibitorId(exhibitor.id);
               }}
             >
+              <BtnShapes />
               <span>View Showcase</span>
               <LuArrowUpRight aria-hidden="true" />
             </button>
@@ -366,11 +368,12 @@ export default function ExhibitorsPage() {
                 href={exhibitor.websiteUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="kz-exh-btn-visit"
+                className="kz-exh-btn-visit kz-btn-fx"
                 onClick={(e) => e.stopPropagation()}
                 aria-label={`Visit ${exhibitor.companyName} website`}
                 title={`Open ${exhibitor.displayDomain || 'website'}`}
               >
+                <BtnShapes />
                 <span>Website</span>
                 <LuExternalLink aria-hidden="true" />
               </a>
@@ -514,8 +517,9 @@ export default function ExhibitorsPage() {
               <button
                 type="button"
                 onClick={() => navigate('/contact')}
-                className="kz-exh-partner-btn"
+                className="kz-exh-partner-btn kz-btn-fx kz-btn-fx--plum"
               >
+                <BtnShapes />
                 <span>Inquire for Exhibition Booth</span>
                 <LuArrowUpRight size={18} aria-hidden="true" />
               </button>
@@ -631,8 +635,9 @@ export default function ExhibitorsPage() {
                       href={activeExhibitor.websiteUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="kz-exh-modal-visit-btn"
+                      className="kz-exh-modal-visit-btn kz-btn-fx"
                     >
+                      <BtnShapes />
                       <span>Visit Official Website</span>
                       <LuExternalLink size={16} aria-hidden="true" />
                     </a>

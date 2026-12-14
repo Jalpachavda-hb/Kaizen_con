@@ -321,15 +321,13 @@
 
 .kaizen-nav-link:hover::after,
 .kaizen-nav-link.active::after {
-  width: 10
-  
-  
-  0%;
+  width: 100%;
 }
 
 .kaizen-nav-item:has(.kaizen-nav-explore) {
   display: flex;
   align-items: center;
+  margin-left: 14px;
 }
 
 .kaizen-nav-link.kaizen-nav-explore {
@@ -338,10 +336,14 @@
   color: #aa2d7b;
   font-family: inherit;
   font-weight: 700;
-  
   line-height: 1;
   border-radius: 10px;
-  padding: 13px 21px;
+  height: 48px;
+  padding: 0 21px;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   box-shadow: none;
 }
 
@@ -364,7 +366,11 @@
   font-weight: 700;
   text-align: left;
   cursor: pointer;
-  padding: 13px 21px;
+  height: 48px;
+  padding: 0 21px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
   border-radius: 10px;
   box-shadow: none;
 }
@@ -381,7 +387,7 @@
 .kaizen-nav-item-brochure {
   display: flex;
   align-items: center;
-  margin-left: 4px;
+  margin-left: -10px;
 }
 
 
@@ -390,12 +396,15 @@
 .kaizen-nav-brochure-btn {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 8px;
   background: linear-gradient(135deg, #AA2D7B 0%, #73437B 100%);
   color: #FFFFFF;
   border: none;
   border-radius: 10px;
-  padding: 13px 21px;
+  height: 48px;
+  padding: 0 21px;
+  box-sizing: border-box;
   font-size: 0.88rem;
   font-weight: 600;
   font-family: inherit;
@@ -734,7 +743,8 @@
   background: linear-gradient(135deg, #FAF2F8 0%, #F5ECF7 100%);
   border: 1.5px solid rgba(170, 45, 123, 0.25);
   border-radius: 10px;
-  padding: 13px 21px;
+  height: 48px;
+  padding: 0 21px;
   color: #AA2D7B;
   font-size: 0.96rem;
   font-weight: 600;
@@ -894,11 +904,18 @@
     margin-right: 28px;
     gap: 16px;
   }
+  .kaizen-nav-item:has(.kaizen-nav-explore) {
+    margin-left: 12px;
+  }
+  .kaizen-nav-item-brochure {
+    margin-left: -8px;
+  }
   .kaizen-nav-link {
     font-size: 0.92rem;
   }
   .kaizen-nav-brochure-btn {
-    padding: 13px 21px;
+    height: 48px;
+    padding: 0 21px;
     font-size: 0.85rem;
   }
 }
@@ -943,6 +960,12 @@
     margin-right: 18px;
     gap: 12px;
   }
+  .kaizen-nav-item:has(.kaizen-nav-explore) {
+    margin-left: 10px;
+  }
+  .kaizen-nav-item-brochure {
+    margin-left: -4px;
+  }
   .kaizen-nav-link {
     font-size: 0.86rem;
   }
@@ -953,7 +976,8 @@
     display: inline;
   }
   .kaizen-nav-brochure-btn {
-    padding: 13px 21px;
+    height: 48px;
+    padding: 0 21px;
     font-size: 0.82rem;
   }
 }
@@ -998,6 +1022,12 @@
     margin-right: 12px;
     gap: 9px;
   }
+  .kaizen-nav-item:has(.kaizen-nav-explore) {
+    margin-left: 8px;
+  }
+  .kaizen-nav-item-brochure {
+    margin-left: -2px;
+  }
   .kaizen-nav-link {
     font-size: 0.82rem;
   }
@@ -1008,7 +1038,8 @@
     display: inline;
   }
   .kaizen-nav-brochure-btn {
-    padding: 13px 21px;
+    height: 48px;
+    padding: 0 21px;
     font-size: 0.78rem;
     gap: 5px;
   }
@@ -1097,5 +1128,183 @@
   .kaizen-side-drawer {
     width: 100vw;
     max-width: 100vw;
+  }
+}
+
+/* ====================================================
+   SHARED SUBPAGE HERO ARCHITECTURAL GRID (EXCLUDES HOME)
+   ==================================================== */
+.kz-about-hero-section,
+.kz-programme-hero-section,
+.kz-spk-hero-section,
+.kz-ai-hero-section,
+.kz-contact-hero-simple,
+.kz-privacy-hero {
+  background: linear-gradient(135deg, #ffffff 0%, #fdf7fb 45%, #f9f0f7 80%, #f5eef9 100%);
+  border-bottom: 1px solid rgba(85, 53, 94, 0.08);
+}
+
+.kz-about-hero-section::before,
+.kz-programme-hero-section::before,
+.kz-spk-hero-section::before,
+.kz-ai-hero-section::before,
+.kz-contact-hero-simple::before,
+.kz-privacy-hero::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image:
+    radial-gradient(circle at 18% 22%, rgba(216, 90, 154, 0.12) 0%, transparent 42%),
+    radial-gradient(circle at 84% 76%, rgba(85, 53, 94, 0.1) 0%, transparent 45%),
+    linear-gradient(to right, rgba(85, 53, 94, 0.035) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(85, 53, 94, 0.035) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 44px 44px, 44px 44px;
+  mask-image: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.9) 25%, transparent 90%);
+  -webkit-mask-image: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.9) 25%, transparent 90%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* ====================================================
+   BUTTON HOVER SHAPE DROP (site-wide)
+   Markup: add class "kz-btn-fx" to a button / link and
+   <BtnShapes /> (components/Common/BtnShapes.jsx) inside it.
+   On hover 5 small shapes (hexagon, triangle, circle,
+   rectangle, triangle) appear at the top-centre, spread out
+   while falling, land on the label or the bottom border
+   with a mini bounce, and rest there. Shapes never leave
+   the button and sit behind its text.
+   ==================================================== */
+.kz-btn-fx {
+  position: relative;
+  isolation: isolate;   /* own stacking context: shapes go above the bg, below the text */
+  overflow: hidden;
+  --kz-shape-color: #FFFFFF;
+}
+
+/* Buttons that stay light on hover: draw the shapes in plum */
+.kz-btn-fx.kz-btn-fx--plum {
+  --kz-shape-color: #AA2D7B;
+}
+
+.kz-btn-fx > .kz-btn-shapes {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  /* lets shapes use the button's size (cqw / cqh) in their motion */
+  container-type: size;
+}
+
+.kz-shape {
+  position: absolute;
+  left: calc(var(--x) * 1%);
+  top: var(--land);
+  width: var(--w);
+  height: var(--h);
+  margin-left: calc(var(--w) / -2);
+  background: var(--kz-shape-color);
+  opacity: 0;
+  transform: rotate(var(--r));
+  /* leaving: fade out where they rest */
+  transition: opacity 0.2s ease;
+}
+
+/* Rest point on top of the label text */
+.kz-shape.on-text {
+  --land: calc(50cqh - 0.42em - var(--h));
+}
+
+/* Rest point on the bottom border */
+.kz-shape.on-floor {
+  --land: calc(100cqh - var(--h));
+}
+
+.kz-shape--hex {
+  clip-path: polygon(25% 6%, 75% 6%, 100% 50%, 75% 94%, 25% 94%, 0 50%);
+}
+
+.kz-shape--tri {
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+
+.kz-shape--rect {
+  border-radius: 1.5px;
+}
+
+.kz-shape--circle {
+  border-radius: 50%;
+}
+
+/* Individual shapes: x position (% of width), size, start angle, delay */
+.kz-shape:nth-child(1) { --x: 12; --w: 10px; --h: 10px; --r: 0deg; --r0: -120deg; --d: 0s;    } /* hexagon   -> bottom  */
+.kz-shape:nth-child(2) { --x: 30; --w: 10px; --h: 9px;  --r: 0deg; --r0: 140deg;  --d: 0.07s; } /* triangle  -> on text */
+.kz-shape:nth-child(3) { --x: 54; --w: 8px;  --h: 8px;  --r: 0deg; --r0: 0deg;    --d: 0.14s; } /* circle    -> on text */
+.kz-shape:nth-child(4) { --x: 74; --w: 11px; --h: 7px;  --r: 0deg; --r0: -100deg; --d: 0.21s; } /* rectangle -> bottom  */
+.kz-shape:nth-child(5) { --x: 91; --w: 9px;  --h: 8px;  --r: 0deg; --r0: 120deg;  --d: 0.28s; } /* triangle  -> bottom  */
+
+.kz-btn-fx:hover .kz-shape,
+.kz-btn-fx:focus-visible .kz-shape {
+  opacity: 1;
+  transition: none;
+  will-change: transform;
+  /* vertical: fall + bounces; horizontal: drift out from the centre.
+     The spread lasts exactly as long as the fall (50% of 1.4s). */
+  animation:
+    kzShapeDrop 1.4s linear var(--d) both,
+    kzShapeSpread 0.7s cubic-bezier(0.33, 1, 0.68, 1) var(--d) both;
+}
+
+/* No shapes on disabled / loading buttons */
+.kz-btn-fx:disabled .kz-shape,
+.kz-btn-fx[aria-disabled="true"] .kz-shape {
+  opacity: 0;
+  animation: none;
+}
+
+/* Every shape is born at the top-centre of the button, then glides
+   sideways to its own spot while falling, giving a soft curved path. */
+@keyframes kzShapeSpread {
+  from { translate: calc((50 - var(--x)) * 1cqw) 0; }
+  to   { translate: 0 0; }
+}
+
+/* Smooth fall (ease-in) -> land -> soft jump -> land -> tiny jump -> rest */
+@keyframes kzShapeDrop {
+  0% {
+    opacity: 0;
+    /* start just above the top edge */
+    transform: translateY(calc(-1 * var(--land) - var(--h))) rotate(var(--r0)) scale(0.6);
+    animation-timing-function: cubic-bezier(0.5, 0, 0.75, 0);
+  }
+  12% {
+    opacity: 1;
+  }
+  50% {
+    transform: translateY(0) rotate(var(--r)) scale(1);
+    animation-timing-function: cubic-bezier(0.25, 1, 0.5, 1);
+  }
+  66% {
+    transform: translateY(-7px) rotate(var(--r)) scale(1);
+    animation-timing-function: cubic-bezier(0.5, 0, 0.75, 0);
+  }
+  80% {
+    transform: translateY(0) rotate(var(--r)) scale(1);
+    animation-timing-function: cubic-bezier(0.25, 1, 0.5, 1);
+  }
+  90% {
+    transform: translateY(-2px) rotate(var(--r)) scale(1);
+    animation-timing-function: cubic-bezier(0.5, 0, 0.75, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) rotate(var(--r)) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kz-btn-fx:hover .kz-shape,
+  .kz-btn-fx:focus-visible .kz-shape {
+    animation: none;
   }
 }

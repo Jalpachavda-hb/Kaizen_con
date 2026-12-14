@@ -24,7 +24,7 @@
 .kz-exh-hero {
   position: relative;
   background: linear-gradient(135deg, #ffffff 0%, #fdf7fb 45%, #f9f0f7 80%, #f5eef9 100%);
-  padding: 26px 0 24px;
+  padding: 70px 0 70px 0;
   border-bottom: 1px solid rgba(85, 53, 94, 0.08);
   overflow: hidden;
 }
@@ -112,7 +112,7 @@
    2. DIRECTORY HEADER & FLOATING TIER DOCK
    ---------------------------------------------------- */
 .kz-exh-main {
-  padding: 24px 0 56px;
+  padding: 80px 0 60px;
 }
 
 .kz-exh-directory-head {
@@ -582,8 +582,11 @@
 .kz-exh-btn-details {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
-  padding: 13px 21px;
+  height: 48px;
+  padding: 0 21px;
+  box-sizing: border-box;
   border-radius: 10px;
   border: 1px solid rgba(170, 45, 123, 0.28);
   background: #fdf0f6;
@@ -607,8 +610,11 @@
 .kz-exh-btn-visit {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 5px;
-  padding: 13px 21px;
+  height: 48px;
+  padding: 0 21px;
+  box-sizing: border-box;
   border-radius: 10px;
   border: 1px solid rgba(85, 53, 94, 0.14);
   background: #ffffff;
@@ -689,8 +695,11 @@
 .kz-exh-retry-btn {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 8px;
-  padding: 13px 21px;
+  height: 48px;
+  padding: 0 21px;
+  box-sizing: border-box;
   border-radius: 10px;
   border: none;
   background: linear-gradient(135deg, #aa2d7b 0%, #6f3577 100%);
@@ -777,8 +786,11 @@
 .kz-exh-partner-btn {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 8px;
-  padding: 13px 21px;
+  height: 48px;
+  padding: 0 21px;
+  box-sizing: border-box;
   border-radius: 10px;
   border: none;
   background: #ffffff;
@@ -1004,8 +1016,11 @@
 .kz-exh-modal-visit-btn {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 8px;
-  padding: 13px 21px;
+  height: 48px;
+  padding: 0 21px;
+  box-sizing: border-box;
   border-radius: 10px;
   background: linear-gradient(135deg, #aa2d7b 0%, #6f3577 100%);
   color: #ffffff;
@@ -1023,7 +1038,12 @@
 }
 
 .kz-exh-modal-close-text {
-  padding: 13px 21px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 48px;
+  padding: 0 21px;
+  box-sizing: border-box;
   border-radius: 10px;
   border: 1px solid rgba(85, 53, 94, 0.16);
   background: #ffffff;

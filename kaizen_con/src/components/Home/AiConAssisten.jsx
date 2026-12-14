@@ -2,6 +2,7 @@ import React, { useState, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import './AiConAssisten.css';
 import { askKnowledgeChat } from '../../Apipath';
+import kaiMascot from '../../assets/kai.png';
 
 // Prompt suggestion chips that trigger live API queries
 const QUICK_QUESTIONS = [
@@ -205,10 +206,7 @@ export default function AiConAssisten() {
             <div className="kz-chat-header">
               <div className="kz-chat-header-left">
                 <div className="kz-chat-ai-badge" aria-hidden="true">
-                  <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
-                    <path d="M10 2C10 5.866 6.866 9 3 9C6.866 9 10 12.134 10 16C10 12.134 13.134 9 17 9C13.134 9 10 5.866 10 2Z" />
-                    <path d="M18 15C18 16.657 16.657 18 15 18C16.657 18 18 19.343 18 21C18 19.343 19.343 18 21 18C19.343 18 18 16.657 18 15Z" />
-                  </svg>
+                  <img src={kaiMascot} alt="" className="kz-kai-img" />
                 </div>
                 <div className="kz-chat-ai-info">
                   <span className="kz-chat-ai-name">KAI Assistant</span>
@@ -253,10 +251,7 @@ export default function AiConAssisten() {
               {/* AI Bubble (Left) */}
               <div className="kz-ai-msg-group">
                 <div className="kz-ai-avatar" aria-hidden="true">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
-                    <path d="M10 2C10 5.866 6.866 9 3 9C6.866 9 10 12.134 10 16C10 12.134 13.134 9 17 9C13.134 9 10 5.866 10 2Z" />
-                    <path d="M18 15C18 16.657 16.657 18 15 18C16.657 18 18 19.343 18 21C18 19.343 19.343 18 21 18C19.343 18 18 16.657 18 15Z" />
-                  </svg>
+                  <img src={kaiMascot} alt="" className="kz-kai-img" />
                 </div>
 
                 <div className="kz-ai-bubble-box">

@@ -4,6 +4,7 @@ import { FaHandshake } from 'react-icons/fa6';
 import ConferenceVenue from '../components/Home/ConferenceVenue';
 import './ContactPage.css';
 
+import BtnShapes from '../components/Common/BtnShapes';
 export default function ContactPage() {
   const [formData, setFormData] = useState({
     firstName: '',
@@ -168,7 +169,8 @@ export default function ContactPage() {
                     <p className="kz-success-desc">
                       Thank you, <strong>{formData.firstName}</strong>. Your inquiry has been registered with KAIZENCON 2027 Secretariat. A confirmation has been logged.
                     </p>
-                    <button type="button" className="kz-contact-btn-reset" onClick={resetForm}>
+                    <button type="button" className="kz-contact-btn-reset kz-btn-fx" onClick={resetForm}>
+                      <BtnShapes />
                       Send Another Message
                     </button>
                   </div>
@@ -273,9 +275,10 @@ export default function ContactPage() {
 
                     <button 
                       type="submit" 
-                      className="kz-contact-btn-submit"
+                      className="kz-contact-btn-submit kz-btn-fx"
                       disabled={isSubmitting}
                     >
+                      <BtnShapes />
                       {isSubmitting ? (
                         <>
                           <span className="kz-btn-spinner" aria-hidden="true" />
@@ -465,8 +468,9 @@ export default function ContactPage() {
                   href="https://www.google.com/maps/place/Hyatt+Regency+Ahmedabad/@23.0437959,72.5676766,17z/data=!3m1!4b1!4m9!3m8!1s0x395e8461a2095f23:0xca272b244270caea!5m2!4m1!1i2!8m2!3d23.0437959!4d72.5702569!16s%2Fg%2F11b6p4j1f1?entry=ttu&g_ep=EgoyMDI2MTAxOS4wIKXMDSoASAFQAw%3D%3D"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="kz-btn-directions"
+                  className="kz-btn-directions kz-btn-fx"
                 >
+                  <BtnShapes />
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                     <polygon points="3 11 22 2 13 21 11 13 3 11" />
                   </svg>
@@ -523,8 +527,9 @@ export default function ContactPage() {
                   href="https://www.google.com/maps/place/Kaizen+Hospital/@23.0469494,72.5436699,17z/data=!3m1!4b1!4m6!3m5!1s0x395e84bd5a21e4cd:0x4f416178d87b5ae0!8m2!3d23.0469494!4d72.5436699!16s%2Fg%2F1hhgqfg1b?entry=ttu"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="kz-btn-directions"
+                  className="kz-btn-directions kz-btn-fx"
                 >
+                  <BtnShapes />
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                     <polygon points="3 11 22 2 13 21 11 13 3 11" />
                   </svg>

@@ -1,14 +1,44 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import SpeakerCard from '../components/Home/SpeakerCard';
 import FacultyDetailModal from '../components/Home/FacultyDetailModal';
 import { getSpeakers, getSchedules, getImageUrl } from '../Apipath';
 import './SpeakersPage.css';
+
+const PAGE_SIZE = 9;
+
+// Build a compact page list like: 1 … 4 5 6 … 12
+function getPageItems(current, total) {
+  if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1);
+  const items = [1];
+  const start = Math.max(2, current - 1);
+  const end = Math.min(total - 1, current + 1);
+  if (start > 2) items.push('ellipsis-start');
+  for (let p = start; p <= end; p += 1) items.push(p);
+  if (end < total - 1) items.push('ellipsis-end');
+  items.push(total);
+  return items;
+}
 
 export default function SpeakersPage() {
   const [speakers, setSpeakers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [activeModalSpeaker, setActiveModalSpeaker] = useState(null);
+  const [currentPage, setCurrentPage] = useState(1);
+  const gridTopRef = useRef(null);
+
+  const totalPages = Math.max(1, Math.ceil(speakers.length / PAGE_SIZE));
+  const safePage = Math.min(currentPage, totalPages);
+  const pagedSpeakers = speakers.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
+  const rangeStart = speakers.length === 0 ? 0 : (safePage - 1) * PAGE_SIZE + 1;
+  const rangeEnd = Math.min(safePage * PAGE_SIZE, speakers.length);
+
+  const goToPage = (page) => {
+    const next = Math.min(Math.max(1, page), totalPages);
+    if (next === safePage) return;
+    setCurrentPage(next);
+    gridTopRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
 
   // Fetch dynamic speakers and schedules from API
   const fetchSpeakersData = useCallback(async () => {
@@ -113,6 +143,7 @@ export default function SpeakersPage() {
       });
 
       setSpeakers(mappedList);
+      setCurrentPage(1);
     } catch (err) {
       console.error('Failed to load speakers:', err);
       setError(err?.message || 'Failed to load speakers. Please verify your connection.');
@@ -152,7 +183,7 @@ export default function SpeakersPage() {
       <section className="kz-spk-main-section" data-tour="faculty-page" aria-label="Keynote and Featured Faculty">
         <div className="kz-spk-main-container">
           {/* Section Header */}
-          <div className="kz-spk-section-header">
+          <div className="kz-spk-section-header" ref={gridTopRef}>
             <div className="kz-spk-pill-badge-wrap">
               <span className="kz-spk-pill-badge">FACULTY</span>
             </div>
@@ -220,10 +251,15 @@ export default function SpeakersPage() {
                   type="button"
                   onClick={fetchSpeakersData}
                   style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
                     background: '#B63473',
                     color: '#FFFFFF',
                     border: 'none',
-                    padding: '13px 21px',
+                    height: '48px',
+                    padding: '0 21px',
+                    boxSizing: 'border-box',
                     borderRadius: '10px',
                     fontWeight: 650,
                     cursor: 'pointer',
@@ -251,7 +287,7 @@ export default function SpeakersPage() {
                 </p>
               </div>
             ) : (
-              speakers.map((spk) => (
+              pagedSpeakers.map((spk) => (
                 <SpeakerCard
                   key={spk.id}
                   id={spk.id}
@@ -267,6 +303,60 @@ export default function SpeakersPage() {
               ))
             )}
           </div>
+
+          {/* Pagination (shown only when there are more than 9 faculty) */}
+          {!loading && !error && speakers.length > PAGE_SIZE && (
+            <nav className="kz-spk-pagination" aria-label="Faculty pagination">
+              <p className="kz-spk-pagination-info">
+                Showing <strong>{rangeStart}–{rangeEnd}</strong> of <strong>{speakers.length}</strong> faculty
+              </p>
+
+              <div className="kz-spk-pagination-controls">
+                <button
+                  type="button"
+                  className="kz-spk-page-btn kz-spk-page-nav"
+                  onClick={() => goToPage(safePage - 1)}
+                  disabled={safePage === 1}
+                  aria-label="Previous page"
+                >
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <polyline points="15 18 9 12 15 6" />
+                  </svg>
+                  <span>Prev</span>
+                </button>
+
+                {getPageItems(safePage, totalPages).map((item) =>
+                  typeof item === 'number' ? (
+                    <button
+                      key={item}
+                      type="button"
+                      className={`kz-spk-page-btn${item === safePage ? ' is-active' : ''}`}
+                      onClick={() => goToPage(item)}
+                      aria-label={`Page ${item}`}
+                      aria-current={item === safePage ? 'page' : undefined}
+                    >
+                      {item}
+                    </button>
+                  ) : (
+                    <span key={item} className="kz-spk-page-ellipsis" aria-hidden="true">…</span>
+                  )
+                )}
+
+                <button
+                  type="button"
+                  className="kz-spk-page-btn kz-spk-page-nav"
+                  onClick={() => goToPage(safePage + 1)}
+                  disabled={safePage === totalPages}
+                  aria-label="Next page"
+                >
+                  <span>Next</span>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <polyline points="9 18 15 12 9 6" />
+                  </svg>
+                </button>
+              </div>
+            </nav>
+          )}
         </div>
       </section>
 

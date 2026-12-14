@@ -238,7 +238,9 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
-  padding: 13px 21px;
+  height: 48px;
+  padding: 0 21px;
+  box-sizing: border-box;
   border-radius: 10px;
   background: linear-gradient(135deg, #781358 0%, #9a1a67 100%);
   color: #ffffff;
@@ -421,7 +423,8 @@
   .kz-venue-map-btn {
     width: 100%;
     max-width: 270px;
-    padding: 13px 21px;
+    height: 48px;
+    padding: 0 21px;
     border-radius: 10px;
     font-size: 0.94rem;
   }

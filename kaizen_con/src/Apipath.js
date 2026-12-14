@@ -10,6 +10,7 @@ export const API_ENDPOINTS = {
   EXHIBITOR_COMPANY: `${API_BASE_URL}/exibutor_company`,
 
   SCHEDULES: `${API_BASE_URL}/schedules`,
+  DELEGATES: `${API_BASE_URL}/delegates`,
   KNOWLEDGE_CHAT: `${API_BASE_URL}/knowledge/chat`,
   EMAIL_AGENT_CONTACTS: `${BASE_URL}/api/v1/email-agent/contacts`,
   BROCHURE_DOWNLOAD: `${API_BASE_URL}/brochure/download`,
@@ -126,6 +127,32 @@ export const getSchedules = async (params = {}) => {
     return data;
   } catch (error) {
     console.error('Error fetching schedules in getSchedules:', error);
+    throw error;
+  }
+};
+
+/**
+ * Fetch registered delegates list from API
+ * Endpoint: GET /api/delegates
+ *
+ * @returns {Promise<Object>} API response containing results array of delegates
+ */
+export const getDelegates = async () => {
+  try {
+    const response = await fetch(API_ENDPOINTS.DELEGATES, {
+      method: 'GET',
+      headers: {
+        'Accept': 'application/json',
+      },
+    });
+
+    if (!response.ok) {
+      throw new Error(`Failed to fetch delegates. HTTP status: ${response.status}`);
+    }
+
+    return await response.json();
+  } catch (error) {
+    console.error('Error fetching delegates in getDelegates:', error);
     throw error;
   }
 };
@@ -515,6 +542,7 @@ export default {
   getSpeakers,
   getExhibitorCompanies,
   getSchedules,
+  getDelegates,
   askKnowledgeChat,
   getEmailAgentContacts,
   stopContact,
