@@ -482,6 +482,23 @@ export const KaiIcon: React.FC<IconProps> = ({ className = "w-5 h-5" }) => (
   </svg>
 );
 
+// KAi Knowledge Q&A (question bubble with answer lines)
+export const KaiQuestionsIcon: React.FC<IconProps> = ({ className = "w-5 h-5" }) => (
+  <svg
+    className={className}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.8"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+  >
+    <path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.9A8 8 0 1 1 21 12z" />
+    <path d="M10.2 9.5a2 2 0 0 1 3.8.8c0 1.3-2 1.7-2 3" />
+    <path d="M12 15.8h.01" />
+  </svg>
+);
+
 // Database Sync Icon
 export const DatabaseSyncIcon: React.FC<IconProps> = ({ className = "w-5 h-5" }) => (
   <svg

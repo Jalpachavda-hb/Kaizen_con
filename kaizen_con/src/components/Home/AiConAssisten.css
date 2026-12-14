@@ -119,7 +119,7 @@
 /* Prompt pills row */
 .kz-assistant-pills-row {
   display: flex;
-  align-items: center;
+  align-items: center;      
   gap: 12px;
   flex-wrap: wrap;
 }

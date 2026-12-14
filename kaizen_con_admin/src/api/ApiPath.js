@@ -34,6 +34,7 @@ export const API_ENDPOINTS = {
   KNOWLEDGE_SYNC_DB: `${API_BASE_URL}/knowledge/sync-db`,
   KNOWLEDGE_DOCUMENTS: `${API_BASE_URL}/knowledge/documents`,
   KNOWLEDGE_DOCUMENT_UPLOAD: `${API_BASE_URL}/knowledge/documents/upload`,
+  KNOWLEDGE_QUESTIONS: `${API_BASE_URL}/knowledge/questions`,
   CLINICAL_SUMMARY: `${API_BASE_URL}/clinical/summary`,
   
   NOTIFICATIONS: `${API_BASE_URL}/notifications`,
@@ -3416,6 +3417,103 @@ export const deleteKnowledgeDocument = async (documentId) => {
   }
 };
 
+/** Turn a FastAPI error body (string detail, or a 422 list of {loc,msg}) into one message. */
+const knowledgeErrorMessage = (data, fallback) => {
+  const detail = data?.detail ?? data?.message;
+  if (Array.isArray(detail)) {
+    return detail
+      .map((d) => {
+        const field = Array.isArray(d?.loc) ? d.loc.filter((p) => p !== 'body' && p !== 'query').join('.') : '';
+        return field ? `${field}: ${d?.msg}` : d?.msg;
+      })
+      .filter(Boolean)
+      .join('; ') || fallback;
+  }
+  if (typeof detail === 'string' && detail) return detail;
+  return fallback;
+};
+
+const knowledgeRequest = async (url, options, fallbackMsg) => {
+  const response = await fetch(url, options);
+  const data = await response.json().catch(() => null);
+  if (!response.ok) {
+    handleUnauthorized(response);
+    const error = new Error(knowledgeErrorMessage(data, `${fallbackMsg} (status ${response.status})`));
+    error.status = response.status;
+    error.data = data;
+    throw error;
+  }
+  return data;
+};
+
+/**
+ * List KAi knowledge questions
+ * Endpoint: GET /api/knowledge/questions
+ * Query: id, category ('kai' | 'general'), is_fallback, limit (1-500), offset (>= 0)
+ *
+ * @param {{ id?: number, category?: string, is_fallback?: boolean, limit?: number, offset?: number }} [params]
+ * @returns {Promise<any[]>} the `results` array
+ */
+export const getKnowledgeQuestions = async (params = {}) => {
+  const url = new URL(API_ENDPOINTS.KNOWLEDGE_QUESTIONS, window.location.origin);
+  if (params.id !== undefined && params.id !== null && params.id !== '') url.searchParams.set('id', String(params.id));
+  if (params.category) url.searchParams.set('category', params.category);
+  if (typeof params.is_fallback === 'boolean') url.searchParams.set('is_fallback', String(params.is_fallback));
+  if (params.limit) url.searchParams.set('limit', String(Math.min(Math.max(params.limit, 1), 500)));
+  url.searchParams.set('offset', String(Math.max(params.offset ?? 0, 0)));
+
+  const data = await knowledgeRequest(
+    url.toString(),
+    { method: 'GET', headers: bearerHeaders({ Accept: 'application/json' }) },
+    'Failed to load knowledge questions'
+  );
+  if (Array.isArray(data?.results)) return data.results;
+  if (Array.isArray(data)) return data;
+  return [];
+};
+
+/**
+ * Create or update a KAi knowledge question & answer
+ * Endpoint: POST /api/knowledge/questions
+ * Body: { id?, question, answer, category: 'kai' | 'general', is_cached }
+ * Send `id` to update an existing record; leave it out to create one.
+ *
+ * @returns {Promise<any>} the saved record (first item of `results`) or the raw body
+ */
+export const saveKnowledgeQuestion = async ({ id, question, answer, category, is_cached }) => {
+  const body = {
+    question: String(question ?? '').trim(),
+    answer: String(answer ?? '').trim(),
+    category: category || 'kai',
+    is_cached: Boolean(is_cached),
+  };
+  if (id !== undefined && id !== null && id !== '') body.id = Number(id);
+
+  const data = await knowledgeRequest(
+    API_ENDPOINTS.KNOWLEDGE_QUESTIONS,
+    {
+      method: 'POST',
+      headers: bearerHeaders({ Accept: 'application/json', 'Content-Type': 'application/json' }),
+      body: JSON.stringify(body),
+    },
+    body.id ? 'Failed to update question' : 'Failed to create question'
+  );
+  return Array.isArray(data?.results) ? data.results[0] ?? data : data;
+};
+
+/**
+ * Delete a KAi knowledge question
+ * Endpoint: DELETE /api/knowledge/questions/{question_id}
+ *
+ * @param {number|string} questionId
+ */
+export const deleteKnowledgeQuestion = async (questionId) =>
+  knowledgeRequest(
+    `${API_ENDPOINTS.KNOWLEDGE_QUESTIONS}/${encodeURIComponent(questionId)}`,
+    { method: 'DELETE', headers: bearerHeaders({ Accept: 'application/json' }) },
+    'Failed to delete question'
+  );
+
 /**
  * Generate Clinical Summary from transcript text
  * Endpoint: POST /api/clinical/summary
@@ -3523,5 +3621,8 @@ export default {
   getKnowledgeDocuments,
   uploadKnowledgeDocument,
   deleteKnowledgeDocument,
+  getKnowledgeQuestions,
+  saveKnowledgeQuestion,
+  deleteKnowledgeQuestion,
   generateClinicalSummary,
 };

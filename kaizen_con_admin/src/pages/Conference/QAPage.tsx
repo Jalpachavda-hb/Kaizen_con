@@ -37,6 +37,44 @@ export interface LiveSessionInfo {
 const isRealSessionId = (id?: string | null) =>
   Boolean(id) && id !== QA_DEFAULT_SESSION_ID;
 
+/** Read one question from REST or WebSocket data. Ids are always strings. */
+const normalizeQuestion = (q: any, fallback?: LiveQuestionItem): LiveQuestionItem | null => {
+  if (!q || typeof q !== "object") return null;
+  const rawId = q.id ?? q.question_id ?? fallback?.id;
+  if (rawId === undefined || rawId === null || rawId === "") return null;
+  const votes = q.vote_count ?? q.votes ?? q.upvotes;
+  return {
+    id: String(rawId),
+    session_id: q.session_id ?? fallback?.session_id,
+    text: q.text ?? q.question ?? q.body ?? fallback?.text ?? "",
+    author_name: q.author_name ?? q.delegate_name ?? q.name ?? fallback?.author_name ?? null,
+    status: String(q.status ?? fallback?.status ?? "pending").toLowerCase(),
+    category: q.category ?? fallback?.category ?? null,
+    ai_summary: q.ai_summary ?? fallback?.ai_summary ?? null,
+    vote_count: votes !== undefined && votes !== null ? Number(votes) || 0 : fallback?.vote_count ?? 0,
+    created_at: q.created_at ?? fallback?.created_at ?? new Date().toISOString(),
+  };
+};
+
+const normalizeList = (list: any[]): LiveQuestionItem[] =>
+  list.map((q) => normalizeQuestion(q)).filter(Boolean) as LiveQuestionItem[];
+
+/** Insert or merge. Fields missing from a partial event keep their current value. */
+const upsertQuestion = (prev: LiveQuestionItem[], raw: any, patch?: Partial<LiveQuestionItem>) => {
+  const id = String(raw?.id ?? raw?.question_id ?? "");
+  if (!id) return prev;
+  const idx = prev.findIndex((q) => q.id === id);
+  const merged = normalizeQuestion({ ...raw, ...patch }, idx >= 0 ? prev[idx] : undefined);
+  if (!merged) return prev;
+  if (idx === -1) return [merged, ...prev];
+  const next = prev.slice();
+  next[idx] = merged;
+  return next;
+};
+
+const RECONNECT_BASE_MS = 1000;
+const RECONNECT_MAX_MS = 15000;
+
 export default function QAPage() {
   const { success, error: toastError, info } = useToast();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -110,197 +148,213 @@ export default function QAPage() {
   // Fullscreen Presenter Mode
   const [isPresenterMode, setIsPresenterMode] = useState(false);
 
-  // WebSocket Ref
+  // WebSocket refs
   const wsRef = useRef<WebSocket | null>(null);
-  const reconnectTimeoutRef = useRef<any>(null);
+  const reconnectTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const reconnectAttemptRef = useRef(0);
+  const sessionIdRef = useRef(activeSessionId);
+  const infoRef = useRef(info);
+  infoRef.current = info;
 
-  // Connect to WebSocket
-  const connectWebSocket = useCallback(() => {
-    if (wsRef.current) {
-      try {
-        wsRef.current.close();
-      } catch (e) {
-        // ignore
-      }
-      wsRef.current = null;
+  // Load the full list over REST. Runs on session change and after every (re)connect,
+  // so anything missed while the socket was down shows up.
+  const refreshQuestions = useCallback((sid: string) => {
+    if (!isRealSessionId(sid)) return;
+    getSessionQuestions(sid)
+      .then((list: any) => {
+        if (sessionIdRef.current !== sid || !Array.isArray(list)) return;
+        setQuestions(normalizeList(list));
+      })
+      .catch((err: any) => console.warn("Could not load session questions:", err));
+  }, []);
+
+  const handleSocketMessage = useCallback((raw: string) => {
+    let data: any;
+    try {
+      data = JSON.parse(raw);
+    } catch {
+      return; // plain-text keepalive such as "pong"
+    }
+    if (!data) return;
+
+    // Bare array = full snapshot
+    if (Array.isArray(data)) {
+      setQuestions(normalizeList(data));
+      return;
     }
 
-    if (!isRealSessionId(activeSessionId)) {
+    const type = String(data.type || data.event || "").toLowerCase();
+    if (type === "ping" || type === "pong") return;
+
+    const payload = data.question ?? data.data ?? data.payload ?? null;
+
+    // Snapshot (initial "connected" message or any message carrying the full list)
+    if (data.session && typeof data.session === "object") setSessionInfo(data.session);
+    if (Array.isArray(data.questions)) {
+      setQuestions(normalizeList(data.questions));
+      return;
+    }
+    if (type === "connected") return;
+
+    if (!type.startsWith("question")) return;
+
+    // Find the question id in any of the shapes the server may send
+    const qObj =
+      payload && typeof payload === "object"
+        ? payload
+        : { id: data.question_id ?? data.id ?? payload };
+    const id = qObj?.id ?? qObj?.question_id ?? data.question_id ?? data.id;
+    if (id === undefined || id === null || id === "") return;
+    const base = { ...qObj, id: String(id) };
+
+    if (type.includes("delete") || type.includes("remove")) {
+      setQuestions((prev) => prev.filter((q) => q.id !== String(id)));
+      return;
+    }
+
+    const patch: Partial<LiveQuestionItem> = {};
+    if (type.endsWith("approved")) patch.status = "approved";
+    else if (type.endsWith("rejected")) patch.status = "rejected";
+    if (base.vote_count === undefined && base.votes === undefined && typeof data.vote_count === "number") {
+      patch.vote_count = data.vote_count;
+    }
+
+    const isNew = type.endsWith("created") || type.endsWith("new") || type.endsWith("submitted");
+    setQuestions((prev) => {
+      const exists = prev.some((q) => q.id === String(id));
+      // Ignore updates for an unknown question that has no text (a vote for a question we never loaded)
+      if (!exists && !isNew && !base.text && !base.question) return prev;
+      return upsertQuestion(prev, base, patch);
+    });
+
+    if (isNew) {
+      infoRef.current(`New live question from ${base.author_name || base.delegate_name || "Delegate"}`);
+    }
+  }, []);
+
+  const clearReconnectTimer = () => {
+    if (reconnectTimeoutRef.current) {
+      clearTimeout(reconnectTimeoutRef.current);
+      reconnectTimeoutRef.current = null;
+    }
+  };
+
+  const closeSocket = () => {
+    const ws = wsRef.current;
+    wsRef.current = null; // set first so the old socket's handlers see they are stale
+    if (ws) {
+      ws.onopen = ws.onmessage = ws.onerror = ws.onclose = null;
+      try {
+        ws.close();
+      } catch {
+        // ignore
+      }
+    }
+  };
+
+  // Connect to WebSocket (auto-reconnects with backoff)
+  const connectWebSocket = useCallback(() => {
+    clearReconnectTimer();
+    closeSocket();
+
+    const sid = sessionIdRef.current;
+    if (!isRealSessionId(sid)) {
       setConnectionStatus("disconnected");
       return;
     }
 
     setConnectionStatus("connecting");
-    setErrorMessage(null);
 
+    let ws: WebSocket;
     try {
-      const wsUrl = getQaWsUrl(activeSessionId);
-      const ws = new WebSocket(wsUrl);
-      wsRef.current = ws;
-
-      ws.onopen = () => {
-        setConnectionStatus("connected");
-      };
-
-      ws.onmessage = (event) => {
-        try {
-          const data = JSON.parse(event.data);
-
-          // 1. Initial connection payload
-          if (data.type === "connected") {
-            if (data.session) {
-              setSessionInfo(data.session);
-            }
-            if (Array.isArray(data.questions)) {
-              setQuestions(data.questions);
-            }
-          }
-
-          // 2. Question created / submitted live
-          else if (data.type === "question.created" || data.type === "question.new") {
-            const newQ: LiveQuestionItem = data.question;
-            if (newQ && newQ.id) {
-              setQuestions((prev) => {
-                if (prev.some((q) => q.id === newQ.id)) return prev;
-                return [newQ, ...prev];
-              });
-              info(`New live question from ${newQ.author_name || "Delegate"}`);
-            }
-          }
-
-          // 3. Question approved live
-          else if (data.type === "question.approved") {
-            const approvedQ: LiveQuestionItem = data.question;
-            if (approvedQ && approvedQ.id) {
-              setQuestions((prev) =>
-                prev.map((q) => (q.id === approvedQ.id ? { ...q, status: "approved" } : q))
-              );
-            }
-          }
-
-          // 4. Question rejected live
-          else if (data.type === "question.rejected") {
-            const rejectedQ: LiveQuestionItem = data.question;
-            if (rejectedQ && rejectedQ.id) {
-              setQuestions((prev) =>
-                prev.map((q) => (q.id === rejectedQ.id ? { ...q, status: "rejected" } : q))
-              );
-            }
-          }
-
-          // 5. Question vote count updated live (voted or unvoted)
-          else if (
-            data.type === "question.voted" ||
-            data.type === "question.unvoted" ||
-            data.type === "question.vote" ||
-            data.type === "question.unvote"
-          ) {
-            const votedQ: LiveQuestionItem = data.question;
-            const targetId = votedQ?.id || data.question_id || data.id;
-            if (targetId) {
-              setQuestions((prev) =>
-                prev.map((q) => {
-                  if (q.id === targetId) {
-                    return {
-                      ...q,
-                      ...(votedQ || {}),
-                      vote_count:
-                        typeof votedQ?.vote_count === "number"
-                          ? votedQ.vote_count
-                          : typeof data.vote_count === "number"
-                          ? data.vote_count
-                          : (q.vote_count ?? 0),
-                    };
-                  }
-                  return q;
-                })
-              );
-            }
-          }
-
-          // 6. Question updated live
-          else if (data.type === "question.updated" || data.type === "question.edit") {
-            const updatedQ: LiveQuestionItem = data.question;
-            if (updatedQ && updatedQ.id) {
-              setQuestions((prev) =>
-                prev.map((q) => (q.id === updatedQ.id ? { ...q, ...updatedQ } : q))
-              );
-            }
-          }
-
-          // 7. Question deleted live
-          else if (data.type === "question.deleted" || data.type === "question.remove") {
-            const deletedId = data.question?.id || data.question_id || data.id;
-            if (deletedId) {
-              setQuestions((prev) => prev.filter((q) => q.id !== deletedId));
-            }
-          }
-
-          // 6. Generic array payload
-          else if (Array.isArray(data)) {
-            setQuestions(data);
-          }
-        } catch (parseErr) {
-          console.error("Error parsing WebSocket message:", parseErr);
-        }
-      };
-
-      ws.onerror = (err) => {
-        console.error("WebSocket error:", err);
-        setConnectionStatus("disconnected");
-        setErrorMessage("Failed to connect to Live Q&A WebSocket server.");
-      };
-
-      ws.onclose = () => {
-        setConnectionStatus("disconnected");
-      };
+      ws = new WebSocket(getQaWsUrl(sid));
     } catch (err: any) {
       console.error("Failed to initialize WebSocket:", err);
       setConnectionStatus("disconnected");
       setErrorMessage(err?.message || "Failed to establish WebSocket connection.");
+      return;
     }
-  }, [info, activeSessionId]);
+    wsRef.current = ws;
 
-  // REST list uses the same JWT as the socket. The socket still pushes live updates.
-  useEffect(() => {
-    if (!isRealSessionId(activeSessionId)) return;
-    let cancelled = false;
-    getSessionQuestions(activeSessionId)
-      .then((list: any) => {
-        if (cancelled || !Array.isArray(list)) return;
-        setQuestions(
-          list.map((q: any) => ({
-            id: String(q.id ?? q.question_id ?? ""),
-            session_id: q.session_id,
-            text: q.text || q.question || q.body || "",
-            author_name: q.author_name ?? q.delegate_name ?? null,
-            status: q.status || "pending",
-            category: q.category ?? null,
-            ai_summary: q.ai_summary ?? null,
-            vote_count: Number(q.vote_count ?? q.votes ?? 0),
-            created_at: q.created_at || new Date().toISOString(),
-          }))
-        );
-      })
-      .catch((err: any) => console.warn("Could not load session questions:", err));
-    return () => {
-      cancelled = true;
+    ws.onopen = () => {
+      if (wsRef.current !== ws) return;
+      reconnectAttemptRef.current = 0;
+      setConnectionStatus("connected");
+      setErrorMessage(null);
+      refreshQuestions(sid); // pick up anything missed while disconnected
     };
-  }, [activeSessionId]);
 
-  // Connect on Mount & Disconnect on Unmount
+    ws.onmessage = (event) => {
+      if (wsRef.current !== ws) return;
+      handleSocketMessage(typeof event.data === "string" ? event.data : "");
+    };
+
+    ws.onerror = (err) => {
+      if (wsRef.current !== ws) return;
+      console.error("Q&A WebSocket error:", err);
+    };
+
+    ws.onclose = (event) => {
+      if (wsRef.current !== ws) return; // closed on purpose (switching session / unmount)
+      wsRef.current = null;
+      setConnectionStatus("disconnected");
+
+      // 1008 = policy violation (usually bad or expired token): retrying won't help
+      if (event.code === 1008 || event.code === 4001 || event.code === 4003) {
+        setErrorMessage("Live Q&A connection was refused (authentication). Please log in again.");
+        return;
+      }
+
+      const attempt = reconnectAttemptRef.current++;
+      const delay = Math.min(RECONNECT_BASE_MS * 2 ** attempt, RECONNECT_MAX_MS);
+      if (attempt >= 3) {
+        setErrorMessage("Live Q&A connection lost. Retrying automatically…");
+      }
+      reconnectTimeoutRef.current = setTimeout(() => {
+        if (sessionIdRef.current === sid) connectWebSocket();
+      }, delay);
+    };
+  }, [handleSocketMessage, refreshQuestions]);
+
+  // Reconnect when the session changes, and close the socket on unmount
   useEffect(() => {
+    sessionIdRef.current = activeSessionId;
+    reconnectAttemptRef.current = 0;
+    setQuestions([]);
+    setSessionInfo(null);
+    setErrorMessage(null);
+    refreshQuestions(activeSessionId);
     connectWebSocket();
 
     return () => {
-      if (reconnectTimeoutRef.current) {
-        clearTimeout(reconnectTimeoutRef.current);
-      }
-      if (wsRef.current) {
-        wsRef.current.close();
+      clearReconnectTimer();
+      closeSocket();
+    };
+  }, [activeSessionId, connectWebSocket, refreshQuestions]);
+
+  // Reconnect at once when the tab becomes visible or the network comes back
+  useEffect(() => {
+    const revive = () => {
+      if (document.visibilityState !== "visible") return;
+      const ws = wsRef.current;
+      if (!ws || ws.readyState === WebSocket.CLOSED || ws.readyState === WebSocket.CLOSING) {
+        reconnectAttemptRef.current = 0;
+        connectWebSocket();
       }
     };
+    window.addEventListener("online", revive);
+    document.addEventListener("visibilitychange", revive);
+    return () => {
+      window.removeEventListener("online", revive);
+      document.removeEventListener("visibilitychange", revive);
+    };
   }, [connectWebSocket]);
+
+  const manualReconnect = () => {
+    reconnectAttemptRef.current = 0;
+    setErrorMessage(null);
+    connectWebSocket();
+  };
 
   // Handle Approve Question
   const handleApprove = async (questionId: string) => {
@@ -451,11 +505,33 @@ export default function QAPage() {
               </select>
             )}
 
-          
+            {/* Live connection indicator */}
+            <span
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold border ${
+                connectionStatus === "connected"
+                  ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                  : connectionStatus === "connecting"
+                  ? "bg-amber-50 text-amber-700 border-amber-200"
+                  : "bg-red-50 text-red-700 border-red-200"
+              }`}
+              title="Live Q&A WebSocket status"
+            >
+              <span
+                className={`w-1.5 h-1.5 rounded-full ${
+                  connectionStatus === "connected"
+                    ? "bg-emerald-500 animate-pulse"
+                    : connectionStatus === "connecting"
+                    ? "bg-amber-500"
+                    : "bg-red-500"
+                }`}
+              />
+              {connectionStatus === "connected" ? "Live" : connectionStatus === "connecting" ? "Connecting…" : "Offline"}
+            </span>
+
             {/* Reconnect button if disconnected */}
             {connectionStatus === "disconnected" && (
               <button
-                onClick={connectWebSocket}
+                onClick={manualReconnect}
                 className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-700 dark:bg-gray-800 dark:text-gray-300 transition-colors"
               >
                 Reconnect
@@ -484,7 +560,7 @@ export default function QAPage() {
           <div className="mb-4 p-3 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg text-xs text-red-700 dark:text-red-300 flex items-center justify-between">
             <span>{errorMessage}</span>
             <button
-              onClick={connectWebSocket}
+              onClick={manualReconnect}
               className="font-bold underline ml-2 cursor-pointer"
             >
               Retry Connection

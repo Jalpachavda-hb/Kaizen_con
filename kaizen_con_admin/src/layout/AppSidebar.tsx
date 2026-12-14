@@ -13,6 +13,7 @@ import {
   PollsIcon,
   QAIcon,
   KaiIcon,
+  KaiQuestionsIcon,
   MicrophoneIcon,
   ShieldCheckIcon,
   WebsiteSettingsIcon,
@@ -153,6 +154,12 @@ const conferenceNavSections: NavSection[] = [
         icon: <KaiIcon className="w-5 h-5" />,
       },
       {
+        name: "KAi Questions",
+        path: "/kai/questions",
+        aliases: ["/conference/kai-questions"],
+        icon: <KaiQuestionsIcon className="w-5 h-5" />,
+      },
+      {
         name: "Live Transcript",
         path: "/kai/live-transcript",
         aliases: ["/live-transcript", "/conference/live-transcript"],
@@ -206,6 +213,8 @@ const conferenceNavSections: NavSection[] = [
   },
 ];
 
+const allNavPaths = conferenceNavSections.flatMap((s) => s.items.map((i) => i.path));
+
 const AppSidebar: React.FC = () => {
   const {
     isExpanded,
@@ -221,8 +230,16 @@ const AppSidebar: React.FC = () => {
     if (aliases && aliases.some((a) => location.pathname === a || location.pathname.startsWith(a + "/"))) {
       return true;
     }
-    if (path !== "/" && location.pathname.startsWith(path)) {
-      return true;
+    if (path !== "/" && location.pathname.startsWith(path + "/")) {
+      // A parent path (e.g. /kai) is not active if a more specific menu item
+      // (e.g. /kai/questions) matches the current URL.
+      const moreSpecific = allNavPaths.some(
+        (p) =>
+          p.length > path.length &&
+          p.startsWith(path + "/") &&
+          (location.pathname === p || location.pathname.startsWith(p + "/"))
+      );
+      return !moreSpecific;
     }
     return false;
   };

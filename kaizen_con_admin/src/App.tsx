@@ -36,6 +36,7 @@ import TemplatesPage from "./pages/AgentSettings/TemplatesPage";
 import PollsPage from "./pages/Conference/PollsPage";
 import QAPage from "./pages/Conference/QAPage";
 import KaiPage from "./pages/Conference/KaiPage";
+import KaiQuestionsPage from "./pages/Conference/KaiQuestionsPage";
 import LiveTranscriptPage from "./pages/Conference/LiveTranscriptPage";
 import PrivacyPolicyPage from "./pages/Legal/PrivacyPolicyPage";
 import StandalonePrivacyPolicy from "./pages/Legal/StandalonePrivacyPolicy";
@@ -120,6 +121,8 @@ export default function App() {
               <Route path="/conference/kai" element={<KaiPage />} />
               <Route path="/knowledge" element={<KaiPage />} />
               <Route path="/kai-sync" element={<KaiPage />} />
+              <Route path="/kai/questions" element={<KaiQuestionsPage />} />
+              <Route path="/conference/kai-questions" element={<KaiQuestionsPage />} />
 
               {/* System */}
               <Route path="/users" element={<UsersPage />} />
