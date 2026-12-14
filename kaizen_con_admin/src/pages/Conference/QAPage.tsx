@@ -74,6 +74,8 @@ const upsertQuestion = (prev: LiveQuestionItem[], raw: any, patch?: Partial<Live
 
 const RECONNECT_BASE_MS = 1000;
 const RECONNECT_MAX_MS = 15000;
+/** How often the list is re-loaded from the server while the tab is visible (same as Polls). */
+const LIVE_SYNC_INTERVAL_MS = 3000;
 
 export default function QAPage() {
   const { success, error: toastError, info } = useToast();
@@ -158,24 +160,51 @@ export default function QAPage() {
 
   // Load the full list over REST. Runs on session change and after every (re)connect,
   // so anything missed while the socket was down shows up.
+  const refreshInFlightRef = useRef(false);
   const refreshQuestions = useCallback((sid: string) => {
-    if (!isRealSessionId(sid)) return;
+    if (!isRealSessionId(sid) || refreshInFlightRef.current) return;
+    refreshInFlightRef.current = true;
     getSessionQuestions(sid)
       .then((list: any) => {
         if (sessionIdRef.current !== sid || !Array.isArray(list)) return;
         setQuestions(normalizeList(list));
       })
-      .catch((err: any) => console.warn("Could not load session questions:", err));
+      .catch((err: any) => console.warn("Could not load session questions:", err))
+      .finally(() => {
+        refreshInFlightRef.current = false;
+      });
   }, []);
 
+  // Debounced REST reload. Every socket event schedules one, so the table always
+  // matches the server even if an event's shape is not one we parse locally.
+  const syncTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const scheduleSync = useCallback(() => {
+    if (syncTimerRef.current) clearTimeout(syncTimerRef.current);
+    syncTimerRef.current = setTimeout(() => {
+      syncTimerRef.current = null;
+      refreshQuestions(sessionIdRef.current);
+    }, 400);
+  }, [refreshQuestions]);
+
+  useEffect(
+    () => () => {
+      if (syncTimerRef.current) clearTimeout(syncTimerRef.current);
+    },
+    []
+  );
+
   const handleSocketMessage = useCallback((raw: string) => {
+    if (import.meta.env.DEV) console.debug("[Q&A WS]", raw);
+
     let data: any;
     try {
       data = JSON.parse(raw);
     } catch {
-      return; // plain-text keepalive such as "pong"
+      const text = String(raw || "").trim().toLowerCase();
+      if (text && text !== "ping" && text !== "pong") scheduleSync();
+      return;
     }
-    if (!data) return;
+    if (!data || typeof data !== "object") return;
 
     // Bare array = full snapshot
     if (Array.isArray(data)) {
@@ -183,54 +212,64 @@ export default function QAPage() {
       return;
     }
 
-    const type = String(data.type || data.event || "").toLowerCase();
-    if (type === "ping" || type === "pong") return;
-
-    const payload = data.question ?? data.data ?? data.payload ?? null;
+    const type = String(data.type || data.event || data.action || "").toLowerCase();
+    if (type === "ping" || type === "pong" || type === "heartbeat") return;
 
     // Snapshot (initial "connected" message or any message carrying the full list)
     if (data.session && typeof data.session === "object") setSessionInfo(data.session);
-    if (Array.isArray(data.questions)) {
-      setQuestions(normalizeList(data.questions));
+    const snapshot = data.questions ?? data.data?.questions ?? data.payload?.questions;
+    if (Array.isArray(snapshot)) {
+      setQuestions(normalizeList(snapshot));
       return;
     }
-    if (type === "connected") return;
+    if (type === "connected" || type === "subscribed") return;
 
-    if (!type.startsWith("question")) return;
-
-    // Find the question id in any of the shapes the server may send
-    const qObj =
-      payload && typeof payload === "object"
+    // Find the question object in any of the shapes the server may send
+    const payload = data.question ?? data.data ?? data.payload ?? null;
+    const qObj: any =
+      payload && typeof payload === "object" && !Array.isArray(payload)
         ? payload
-        : { id: data.question_id ?? data.id ?? payload };
-    const id = qObj?.id ?? qObj?.question_id ?? data.question_id ?? data.id;
-    if (id === undefined || id === null || id === "") return;
-    const base = { ...qObj, id: String(id) };
+        : data.text !== undefined || data.question_id !== undefined || data.id !== undefined
+        ? data
+        : null;
+    const id = qObj ? qObj.id ?? qObj.question_id ?? data.question_id : undefined;
 
-    if (type.includes("delete") || type.includes("remove")) {
-      setQuestions((prev) => prev.filter((q) => q.id !== String(id)));
-      return;
+    if (id !== undefined && id !== null && id !== "") {
+      const sid = String(id);
+      if (type.includes("delete") || type.includes("remove")) {
+        setQuestions((prev) => prev.filter((q) => q.id !== sid));
+      } else {
+        const base: any = { ...qObj, id: sid };
+        delete base.type;
+        delete base.event;
+        if (typeof base.question === "object") delete base.question;
+
+        const patch: Partial<LiveQuestionItem> = {};
+        if (type.includes("approve")) patch.status = "approved";
+        else if (type.includes("reject")) patch.status = "rejected";
+        const votes = base.vote_count ?? base.votes ?? data.vote_count ?? data.votes;
+        if (votes !== undefined && votes !== null) patch.vote_count = Number(votes) || 0;
+
+        const hasText = Boolean(base.text || (typeof base.question === "string" && base.question));
+        const isNew =
+          type.includes("creat") || type.includes("new") || type.includes("submit") || type.includes("add");
+
+        setQuestions((prev) => {
+          const exists = prev.some((q) => q.id === sid);
+          // An update for a question we don't have yet and no text to show: wait for the REST sync
+          if (!exists && !hasText) return prev;
+          return upsertQuestion(prev, base, patch);
+        });
+
+        if (isNew) {
+          infoRef.current(`New live question from ${base.author_name || base.delegate_name || "Delegate"}`);
+        }
+      }
     }
 
-    const patch: Partial<LiveQuestionItem> = {};
-    if (type.endsWith("approved")) patch.status = "approved";
-    else if (type.endsWith("rejected")) patch.status = "rejected";
-    if (base.vote_count === undefined && base.votes === undefined && typeof data.vote_count === "number") {
-      patch.vote_count = data.vote_count;
-    }
-
-    const isNew = type.endsWith("created") || type.endsWith("new") || type.endsWith("submitted");
-    setQuestions((prev) => {
-      const exists = prev.some((q) => q.id === String(id));
-      // Ignore updates for an unknown question that has no text (a vote for a question we never loaded)
-      if (!exists && !isNew && !base.text && !base.question) return prev;
-      return upsertQuestion(prev, base, patch);
-    });
-
-    if (isNew) {
-      infoRef.current(`New live question from ${base.author_name || base.delegate_name || "Delegate"}`);
-    }
-  }, []);
+    // Always reconcile with the server shortly after any event
+    scheduleSync();
+  }, [scheduleSync]);
 
   const clearReconnectTimer = () => {
     if (reconnectTimeoutRef.current) {
@@ -349,6 +388,41 @@ export default function QAPage() {
       document.removeEventListener("visibilitychange", revive);
     };
   }, [connectWebSocket]);
+
+  // Close the socket cleanly on refresh / tab close so the server drops this
+  // connection right away instead of keeping a dead one in its broadcast list.
+  useEffect(() => {
+    const onPageHide = () => {
+      clearReconnectTimer();
+      const ws = wsRef.current;
+      wsRef.current = null;
+      if (ws) {
+        ws.onopen = ws.onmessage = ws.onerror = ws.onclose = null;
+        try {
+          ws.close(1000, "page unload");
+        } catch {
+          // ignore
+        }
+      }
+    };
+    window.addEventListener("pagehide", onPageHide);
+    window.addEventListener("beforeunload", onPageHide);
+    return () => {
+      window.removeEventListener("pagehide", onPageHide);
+      window.removeEventListener("beforeunload", onPageHide);
+    };
+  }, []);
+
+  // Live auto-sync (same approach as the Polls page): re-load every 3s while the
+  // tab is visible, so changes appear almost at once even if the server misses
+  // sending a socket event to this connection.
+  useEffect(() => {
+    if (!isRealSessionId(activeSessionId)) return;
+    const timer = setInterval(() => {
+      if (document.visibilityState === "visible") refreshQuestions(sessionIdRef.current);
+    }, LIVE_SYNC_INTERVAL_MS);
+    return () => clearInterval(timer);
+  }, [activeSessionId, refreshQuestions]);
 
   const manualReconnect = () => {
     reconnectAttemptRef.current = 0;
