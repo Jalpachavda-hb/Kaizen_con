@@ -14,6 +14,7 @@ import {
   QAIcon,
   KaiIcon,
   KaiQuestionsIcon,
+  EvidenceMatrixIcon,
   MicrophoneIcon,
   ShieldCheckIcon,
   WebsiteSettingsIcon,
@@ -69,6 +70,12 @@ const conferenceNavSections: NavSection[] = [
         path: "/schedules",
         aliases: ["/conference/schedules"],
         icon: <SchedulesIcon className="w-5 h-5" />,
+      },
+      {
+        name: "Evidence Matrix",
+        path: "/evidence-matrix",
+        aliases: ["/conference/evidence-matrix"],
+        icon: <EvidenceMatrixIcon className="w-5 h-5" />,
       },
       {
         name: "Sessions",

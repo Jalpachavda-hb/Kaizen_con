@@ -37,6 +37,7 @@ import PollsPage from "./pages/Conference/PollsPage";
 import QAPage from "./pages/Conference/QAPage";
 import KaiPage from "./pages/Conference/KaiPage";
 import KaiQuestionsPage from "./pages/Conference/KaiQuestionsPage";
+import EvidenceMatrixPage from "./pages/Conference/EvidenceMatrixPage";
 import LiveTranscriptPage from "./pages/Conference/LiveTranscriptPage";
 import PrivacyPolicyPage from "./pages/Legal/PrivacyPolicyPage";
 import StandalonePrivacyPolicy from "./pages/Legal/StandalonePrivacyPolicy";
@@ -68,6 +69,9 @@ export default function App() {
               <Route path="/conference/schedules" element={<SchedulesPage />} />
               <Route path="/schedules/feedback/:sessionId" element={<SessionFeedbackPage />} />
               <Route path="/conference/schedules/feedback/:sessionId" element={<SessionFeedbackPage />} />
+
+              <Route path="/evidence-matrix" element={<EvidenceMatrixPage />} />
+              <Route path="/conference/evidence-matrix" element={<EvidenceMatrixPage />} />
 
               <Route path="/sessions" element={<SessionsPage />} />
               <Route path="/conference/sessions" element={<SessionsPage />} />

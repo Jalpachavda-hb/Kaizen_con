@@ -35,6 +35,7 @@ export const API_ENDPOINTS = {
   KNOWLEDGE_DOCUMENTS: `${API_BASE_URL}/knowledge/documents`,
   KNOWLEDGE_DOCUMENT_UPLOAD: `${API_BASE_URL}/knowledge/documents/upload`,
   KNOWLEDGE_QUESTIONS: `${API_BASE_URL}/knowledge/questions`,
+  SCHEDULE_EVIDENCE_MATRIX: `${API_BASE_URL}/schedules/evidence-matrix`,
   CLINICAL_SUMMARY: `${API_BASE_URL}/clinical/summary`,
   
   NOTIFICATIONS: `${API_BASE_URL}/notifications`,
@@ -3514,6 +3515,76 @@ export const deleteKnowledgeQuestion = async (questionId) =>
     'Failed to delete question'
   );
 
+/** The five text fields of a schedule's evidence matrix. */
+export const EVIDENCE_MATRIX_FIELDS = [
+  'quality_of_evidence',
+  'clinical_outcome_advantage',
+  'technical_advantage',
+  'patient_selection',
+  'current_evidence_position',
+];
+
+/**
+ * Get the evidence matrix of one schedule, or of every schedule
+ * Endpoint: GET /api/schedules/evidence-matrix?id={schedule_id}
+ *
+ * @param {number|string} [scheduleId] leave out for every schedule
+ * @returns {Promise<any[]>} the `results` array
+ */
+export const getEvidenceMatrix = async (scheduleId) => {
+  const hasId = scheduleId !== undefined && scheduleId !== null && scheduleId !== '';
+  const url = hasId
+    ? `${API_ENDPOINTS.SCHEDULE_EVIDENCE_MATRIX}?id=${encodeURIComponent(scheduleId)}`
+    : API_ENDPOINTS.SCHEDULE_EVIDENCE_MATRIX;
+  const data = await knowledgeRequest(
+    url,
+    { method: 'GET', headers: bearerHeaders({ Accept: 'application/json' }) },
+    'Failed to load evidence matrix'
+  );
+  if (Array.isArray(data?.results)) return data.results;
+  if (Array.isArray(data)) return data;
+  return data?.results && typeof data.results === 'object' ? [data.results] : [];
+};
+
+/**
+ * Save a schedule's evidence matrix
+ * Endpoint: POST /api/schedules/evidence-matrix (multipart/form-data)
+ * Fields: id (required, schedule id) + any of EVIDENCE_MATRIX_FIELDS.
+ * A field left out keeps its stored value; an empty string clears it.
+ *
+ * @param {number|string} scheduleId
+ * @param {Record<string, string>} values only the fields to send
+ * @returns {Promise<any>} the saved matrix (first item of `results`) or the raw body
+ */
+export const saveEvidenceMatrix = async (scheduleId, values = {}) => {
+  const formData = new FormData();
+  formData.append('id', String(scheduleId));
+  EVIDENCE_MATRIX_FIELDS.forEach((field) => {
+    if (values[field] !== undefined) {
+      formData.append(field, values[field] === null ? '' : String(values[field]));
+    }
+  });
+
+  // No Content-Type header: the browser sets the multipart boundary itself.
+  const data = await knowledgeRequest(
+    API_ENDPOINTS.SCHEDULE_EVIDENCE_MATRIX,
+    { method: 'POST', headers: bearerHeaders({ Accept: 'application/json' }), body: formData },
+    'Failed to save evidence matrix'
+  );
+  return Array.isArray(data?.results) ? data.results[0] ?? data : data;
+};
+
+/**
+ * Clear a schedule's evidence matrix
+ * Endpoint: DELETE /api/schedules/evidence-matrix/{schedule_id}
+ */
+export const clearEvidenceMatrix = async (scheduleId) =>
+  knowledgeRequest(
+    `${API_ENDPOINTS.SCHEDULE_EVIDENCE_MATRIX}/${encodeURIComponent(scheduleId)}`,
+    { method: 'DELETE', headers: bearerHeaders({ Accept: 'application/json' }) },
+    'Failed to clear evidence matrix'
+  );
+
 /**
  * Generate Clinical Summary from transcript text
  * Endpoint: POST /api/clinical/summary
@@ -3624,5 +3695,8 @@ export default {
   getKnowledgeQuestions,
   saveKnowledgeQuestion,
   deleteKnowledgeQuestion,
+  getEvidenceMatrix,
+  saveEvidenceMatrix,
+  clearEvidenceMatrix,
   generateClinicalSummary,
 };
