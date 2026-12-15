@@ -10,6 +10,7 @@ import ChatMessageContent from '../Common/ChatMessageContent';
 export default function FloatingChatbot() {
   const navigate = useNavigate();
   const [isOpen, setIsOpen] = useState(false);
+  const [showGreeting, setShowGreeting] = useState(true);
   const [messages, setMessages] = useState([
     {
       sender: 'bot',
@@ -114,6 +115,48 @@ export default function FloatingChatbot() {
 
   return (
     <div className="kz-floating-chatbot-root">
+      {/* Greeting Speech Bubble next to Mascot Button */}
+      {!isOpen && showGreeting && (
+        <div
+          className="kz-floating-greeting"
+          role="button"
+          tabIndex={0}
+          onClick={() => setIsOpen(true)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              setIsOpen(true);
+            }
+          }}
+          aria-label="Hey there! How can we help you? Click to open chat"
+        >
+          <button
+            type="button"
+            className="kz-floating-greeting-close"
+            onClick={(e) => {
+              e.stopPropagation();
+              setShowGreeting(false);
+            }}
+            aria-label="Dismiss greeting"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <line x1="18" y1="6" x2="6" y2="18" />
+              <line x1="6" y1="6" x2="18" y2="18" />
+            </svg>
+          </button>
+          <div className="kz-floating-greeting-title">Hey there!</div>
+          <div className="kz-floating-greeting-sub">How can we help you?</div>
+        </div>
+      )}
+
       {/* Floating Circular Launcher Button (80 by 80) */}
       <button
         type="button"

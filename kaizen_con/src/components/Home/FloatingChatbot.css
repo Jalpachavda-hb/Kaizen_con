@@ -104,6 +104,102 @@
   to { opacity: 1; transform: scale(1); }
 }
 
+/* ----------------------------------------------------
+   1b. FLOATING GREETING SPEECH BUBBLE
+   ---------------------------------------------------- */
+.kz-floating-greeting {
+  position: fixed;
+  bottom: 30px;
+  right: 118px;
+  background: #ffffff;
+  border-radius: 14px;
+  padding: 13px 20px;
+  box-shadow: 0 10px 30px rgba(43, 16, 52, 0.14),
+              0 2px 8px rgba(0, 0, 0, 0.06);
+  border: 1px solid rgba(85, 53, 94, 0.08);
+  z-index: 9999;
+  cursor: pointer;
+  user-select: none;
+  max-width: calc(100vw - 140px);
+  animation: kzGreetingPop 0.3s cubic-bezier(0.2, 0.9, 0.3, 1);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.kz-floating-greeting:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 14px 34px rgba(43, 16, 52, 0.18),
+              0 4px 10px rgba(0, 0, 0, 0.08);
+}
+
+.kz-floating-greeting::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  right: -9px;
+  transform: translateY(-50%);
+  width: 0;
+  height: 0;
+  border-top: 9px solid transparent;
+  border-bottom: 9px solid transparent;
+  border-left: 10px solid #ffffff;
+  filter: drop-shadow(2px 0 2px rgba(43, 16, 52, 0.06));
+}
+
+.kz-floating-greeting-close {
+  position: absolute;
+  top: -10px;
+  left: -10px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #aa2d7b;
+  color: #ffffff;
+  border: none;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 3px 8px rgba(170, 45, 123, 0.35);
+  transition: background-color 0.2s ease, transform 0.2s ease;
+}
+
+.kz-floating-greeting-close:hover {
+  background: #8e2566;
+  transform: scale(1.08);
+}
+
+.kz-floating-greeting-close svg {
+  width: 12px;
+  height: 12px;
+}
+
+.kz-floating-greeting-title {
+  color: #482452;
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.kz-floating-greeting-sub {
+  color: #6b4c73;
+  font-size: 0.92rem;
+  font-weight: 400;
+  line-height: 1.35;
+  margin-top: 2px;
+}
+
+@keyframes kzGreetingPop {
+  from {
+    opacity: 0;
+    transform: translateX(10px) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+}
+
 /* Pulsing aura disabled per request */
 .kz-floating-btn-glow {
   display: none;
@@ -766,6 +862,21 @@
     height: 72px;
   }
 
+  .kz-floating-greeting {
+    bottom: 22px;
+    right: 100px;
+    padding: 11px 16px;
+    max-width: calc(100vw - 120px);
+  }
+
+  .kz-floating-greeting-title {
+    font-size: 0.95rem;
+  }
+
+  .kz-floating-greeting-sub {
+    font-size: 0.82rem;
+  }
+
   .kz-floating-online-badge {
     top: 2px;
     right: 2px;
@@ -850,6 +961,21 @@
   .kz-floating-bot-img {
     width: 66px;
     height: 66px;
+  }
+
+  .kz-floating-greeting {
+    bottom: 16px;
+    right: 88px;
+    padding: 10px 14px;
+    max-width: calc(100vw - 104px);
+  }
+
+  .kz-floating-greeting-title {
+    font-size: 0.88rem;
+  }
+
+  .kz-floating-greeting-sub {
+    font-size: 0.78rem;
   }
 
   .kz-floating-chat-modal {
