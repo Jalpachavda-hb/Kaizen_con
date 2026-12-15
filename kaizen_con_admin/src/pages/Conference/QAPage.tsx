@@ -9,6 +9,7 @@ import {
   approveQuestionApi,
   rejectQuestionApi,
   answerQuestionApi,
+  formatAnswerApi,
   getSessionQuestions,
   getLiveSessions,
   getQaWsUrl,
@@ -208,6 +209,11 @@ export default function QAPage() {
   const [recordingAnswerSeconds, setRecordingAnswerSeconds] = useState(0);
   const [isTranscribingAnswer, setIsTranscribingAnswer] = useState(false);
   const [answerMicError, setAnswerMicError] = useState<string | null>(null);
+  const [isFormattingAnswer, setIsFormattingAnswer] = useState(false);
+  /** Text as it was before the last AI format, so it can be restored. */
+  const [preFormatAnswer, setPreFormatAnswer] = useState<string | null>(null);
+  /** Bumped when the modal opens/closes so a late format response is ignored. */
+  const formatRequestRef = useRef(0);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const mediaStreamRef = useRef<MediaStream | null>(null);
   const audioChunksRef = useRef<BlobPart[]>([]);
@@ -561,8 +567,15 @@ export default function QAPage() {
 
   useEffect(() => () => cleanupAnswerRecording(true), [cleanupAnswerRecording]);
 
+  const resetAnswerFormatting = () => {
+    formatRequestRef.current += 1;
+    setIsFormattingAnswer(false);
+    setPreFormatAnswer(null);
+  };
+
   const openAnswerModal = (q: LiveQuestionItem) => {
     cleanupAnswerRecording(true);
+    resetAnswerFormatting();
     setAnsweringQuestion(q);
     setAnswerText(q.answer || "");
     setAnswerMicError(null);
@@ -572,6 +585,7 @@ export default function QAPage() {
   const closeAnswerModal = () => {
     if (isSavingAnswer) return;
     cleanupAnswerRecording(true);
+    resetAnswerFormatting();
     setAnsweringQuestion(null);
     setAnswerText("");
     setAnswerMicError(null);
@@ -579,7 +593,7 @@ export default function QAPage() {
   };
 
   const startAnswerRecording = async () => {
-    if (isRecordingAnswer || isTranscribingAnswer || isSavingAnswer) return;
+    if (isRecordingAnswer || isTranscribingAnswer || isSavingAnswer || isFormattingAnswer) return;
     if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
       const msg = "Audio recording is not supported in this browser.";
       setAnswerMicError(msg);
@@ -637,6 +651,7 @@ export default function QAPage() {
           const res = await transcribeClinicalAudio(audioFile);
           const transcript = extractTranscribedText(res);
           if (transcript) {
+            setPreFormatAnswer(null);
             setAnswerText((prev) => {
               const combined = prev.trim() ? `${prev.trim()} ${transcript}` : transcript;
               return combined.slice(0, ANSWER_MAX_LENGTH);
@@ -689,9 +704,53 @@ export default function QAPage() {
     }
   };
 
+  const handleFormatAnswer = async () => {
+    if (!answeringQuestion || isFormattingAnswer || isSavingAnswer || isRecordingAnswer || isTranscribingAnswer) return;
+
+    const original = answerText;
+    const trimmed = original.trim();
+    if (!trimmed) return;
+
+    const targetSession = activeSessionId || answeringQuestion.session_id || sessionInfo?.id || "";
+    if (!targetSession) {
+      toastError("No session found for this question.");
+      return;
+    }
+
+    const requestId = ++formatRequestRef.current;
+    setIsFormattingAnswer(true);
+    try {
+      const res = await formatAnswerApi(targetSession, answeringQuestion.id, trimmed);
+      if (requestId !== formatRequestRef.current) return;
+
+      const formatted = res?.formatted_answer?.trim();
+      if (!formatted || res?.is_formatted === false) {
+        toastError("AI could not format this answer. Please try again.");
+      } else if (formatted === trimmed) {
+        info("The answer is already well formatted.");
+      } else {
+        setPreFormatAnswer(original);
+        setAnswerText(formatted);
+        success("Answer formatted. Review it before saving.");
+      }
+    } catch (err: any) {
+      if (requestId !== formatRequestRef.current) return;
+      console.error("Error formatting answer:", err);
+      toastError(err?.message || "Failed to format answer.");
+    } finally {
+      if (requestId === formatRequestRef.current) setIsFormattingAnswer(false);
+    }
+  };
+
+  const handleUndoFormat = () => {
+    if (preFormatAnswer === null) return;
+    setAnswerText(preFormatAnswer);
+    setPreFormatAnswer(null);
+  };
+
   const handleSaveAnswer = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!answeringQuestion || isSavingAnswer || isRecordingAnswer || isTranscribingAnswer) return;
+    if (!answeringQuestion || isSavingAnswer || isRecordingAnswer || isTranscribingAnswer || isFormattingAnswer) return;
 
     const trimmed = answerText.trim();
     if (!trimmed) {
@@ -1582,7 +1641,7 @@ export default function QAPage() {
                   <button
                     type="button"
                     onClick={startAnswerRecording}
-                    disabled={isTranscribingAnswer || isSavingAnswer}
+                    disabled={isTranscribingAnswer || isSavingAnswer || isFormattingAnswer}
                     className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
                     title="Speak your answer using the microphone"
                   >
@@ -1601,16 +1660,52 @@ export default function QAPage() {
                 )}
               </div>
 
-              <textarea
-                id="qa-answer-input"
-                rows={10}
-                maxLength={ANSWER_MAX_LENGTH}
-                value={answerText}
-                onChange={(e) => setAnswerText(e.target.value)}
-                disabled={isSavingAnswer || isTranscribingAnswer}
-                placeholder="Type the answer or click Speak Answer to dictate via microphone..."
-                className="w-full min-h-[220px] resize-y text-sm px-3.5 py-3 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-gray-800 dark:text-gray-200 outline-none focus:border-[#AA2D7B] focus:ring-1 focus:ring-[#AA2D7B] disabled:opacity-60 leading-relaxed"
-              />
+              <div className="rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 focus-within:border-[#AA2D7B] focus-within:ring-1 focus-within:ring-[#AA2D7B]">
+                <textarea
+                  id="qa-answer-input"
+                  rows={10}
+                  maxLength={ANSWER_MAX_LENGTH}
+                  value={answerText}
+                  onChange={(e) => {
+                    setAnswerText(e.target.value);
+                    setPreFormatAnswer(null);
+                  }}
+                  disabled={isSavingAnswer || isTranscribingAnswer || isFormattingAnswer}
+                  placeholder="Type the answer or click Speak Answer to dictate via microphone..."
+                  className="block w-full min-h-[200px] resize-y text-sm px-3.5 py-3 rounded-t-lg border-0 bg-transparent text-gray-800 dark:text-gray-200 outline-none focus:ring-0 disabled:opacity-60 leading-relaxed"
+                />
+                <div className="flex items-center justify-end gap-2 px-2.5 pb-2.5 pt-1">
+                  {preFormatAnswer !== null && !isFormattingAnswer && (
+                    <button
+                      type="button"
+                      onClick={handleUndoFormat}
+                      disabled={isSavingAnswer || isRecordingAnswer || isTranscribingAnswer}
+                      className="px-2.5 py-1 rounded-lg text-xs font-semibold text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+                      title="Restore the text from before AI formatting"
+                    >
+                      Undo
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={handleFormatAnswer}
+                    disabled={
+                      isFormattingAnswer || isSavingAnswer || isRecordingAnswer || isTranscribingAnswer || !answerText.trim()
+                    }
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-[#AA2D7B]/10 text-[#AA2D7B] dark:text-pink-300 border border-[#AA2D7B]/25 hover:bg-[#AA2D7B]/20 transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+                    title="Clean up the formatting of this answer with AI"
+                  >
+                    {isFormattingAnswer ? (
+                      <span className="w-3.5 h-3.5 border-2 border-current border-t-transparent rounded-full animate-spin" />
+                    ) : (
+                      <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                        <path d="M10 3l1.9 5.1L17 10l-5.1 1.9L10 17l-1.9-5.1L3 10l5.1-1.9L10 3zM18 14l1 2.9 3 1.1-3 1.1L18 22l-1-2.9-3-1.1 3-1.1 1-2.9z" />
+                      </svg>
+                    )}
+                    <span>{isFormattingAnswer ? "Formatting..." : "AI Format"}</span>
+                  </button>
+                </div>
+              </div>
 
               <div className="flex items-center justify-between mt-1.5 text-[11px]">
                 <span className="text-gray-400">
@@ -1618,6 +1713,8 @@ export default function QAPage() {
                     ? "Listening... Click Stop when finished speaking."
                     : isTranscribingAnswer
                     ? "Converting speech to text..."
+                    : isFormattingAnswer
+                    ? "Formatting your answer with AI..."
                     : "You can edit the transcribed text before saving."}
                 </span>
                 <span className="text-gray-400 font-mono">
@@ -1646,7 +1743,7 @@ export default function QAPage() {
               </button>
               <button
                 type="submit"
-                disabled={isSavingAnswer || isRecordingAnswer || isTranscribingAnswer || !answerText.trim()}
+                disabled={isSavingAnswer || isRecordingAnswer || isTranscribingAnswer || isFormattingAnswer || !answerText.trim()}
                 className="px-4 py-2 text-sm font-semibold bg-[#AA2D7B] hover:bg-[#8e2566] text-white rounded-lg transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
               >
                 {isSavingAnswer ? "Saving..." : "Save Answer"}

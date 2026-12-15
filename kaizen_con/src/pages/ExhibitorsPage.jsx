@@ -157,9 +157,16 @@ export default function ExhibitorsPage() {
           tierLabel: tier.label,
           tierTagline: tier.tagline,
           tierRank: tier.rank,
+          // Display order set in the admin panel; unranked companies come last
+          displayRank: item.rank ?? Number.MAX_SAFE_INTEGER,
         };
       })
-      .sort((a, b) => a.tierRank - b.tierRank || a.companyName.localeCompare(b.companyName));
+      .sort(
+        (a, b) =>
+          a.tierRank - b.tierRank ||
+          a.displayRank - b.displayRank ||
+          a.companyName.localeCompare(b.companyName)
+      );
   }, []);
 
   const fetchExhibitors = useCallback(async () => {

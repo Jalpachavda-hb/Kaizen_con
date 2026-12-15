@@ -20,6 +20,7 @@ export interface ExhibitorCompany {
   website_link: string;
   description: string;
   type: ExhibitorType | string;
+  rank?: number | null;
 }
 
 const TYPE_OPTIONS: { value: ExhibitorType; label: string; badge: string }[] = [
@@ -54,6 +55,22 @@ const getTypeMeta = (type: string | null | undefined) => {
       label: type || "—",
       badge: "bg-gray-50 text-gray-600 border-gray-200",
     }
+  );
+};
+
+const tierOrder = (type: string | null | undefined) => {
+  const index = TYPE_OPTIONS.findIndex((t) => t.value === normalizeExhibitorType(type));
+  return index === -1 ? TYPE_OPTIONS.length : index;
+};
+
+/** Rank 1 first, unranked last; ties fall back to tier, then name (same as the website). */
+const compareByRank = (a: ExhibitorCompany, b: ExhibitorCompany) => {
+  const rankA = a.rank ?? Number.MAX_SAFE_INTEGER;
+  const rankB = b.rank ?? Number.MAX_SAFE_INTEGER;
+  return (
+    rankA - rankB ||
+    tierOrder(a.type) - tierOrder(b.type) ||
+    (a.company_name || "").localeCompare(b.company_name || "")
   );
 };
 
@@ -95,6 +112,7 @@ export default function ExhibitorsPage() {
   const [websiteLink, setWebsiteLink] = useState("");
   const [description, setDescription] = useState("");
   const [type, setType] = useState<ExhibitorType>("Solitaire");
+  const [rank, setRank] = useState("");
   const [logoFile, setLogoFile] = useState<File | null>(null);
   const [logoPreview, setLogoPreview] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -145,7 +163,7 @@ export default function ExhibitorsPage() {
         (c.website_link || "").toLowerCase().includes(q) ||
         (c.description || "").toLowerCase().includes(q)
       );
-    });
+    }).sort(compareByRank);
   }, [companies, search, typeFilter]);
 
   const paginatedCompanies = useMemo(() => {
@@ -159,6 +177,7 @@ export default function ExhibitorsPage() {
     setWebsiteLink("");
     setDescription("");
     setType("Solitaire");
+    setRank("");
     setLogoFile(null);
     setLogoPreview(null);
     if (fileInputRef.current) fileInputRef.current.value = "";
@@ -176,6 +195,7 @@ export default function ExhibitorsPage() {
     setWebsiteLink(company.website_link || "");
     setDescription(company.description || "");
     setType(normalizeExhibitorType(company.type) || "Solitaire");
+    setRank(company.rank != null ? String(company.rank) : "");
     setLogoPreview(getFullImageUrl(company.logo));
     setIsModalOpen(true);
   };
@@ -217,6 +237,19 @@ export default function ExhibitorsPage() {
       return;
     }
 
+    const rankText = rank.trim();
+    if (rankText && !/^0*[1-9]\d*$/.test(rankText)) {
+      Swal.fire({
+        icon: "warning",
+        title: "Invalid Rank",
+        text: "Rank must be a whole number, 1 or higher. Leave it empty for no rank.",
+        confirmButtonColor: "#AA2D7B",
+      });
+      return;
+    }
+    // Send an empty rank only when an existing one is being cleared
+    const rankValue = rankText ? Number(rankText) : editingCompany?.rank != null ? "" : undefined;
+
     setIsSubmitting(true);
     try {
       const res = await saveExhibitorCompany({
@@ -225,6 +258,7 @@ export default function ExhibitorsPage() {
         website_link: normalizeUrl(websiteLink),
         description: description.trim(),
         type,
+        rank: rankValue,
         logo: logoFile,
       });
 
@@ -352,6 +386,7 @@ export default function ExhibitorsPage() {
             <table className="w-full text-left border-collapse text-xs">
               <thead>
                 <tr className="border-b border-gray-200 dark:border-gray-800 text-gray-500 font-semibold uppercase tracking-wider text-[11px] bg-gray-50/50 dark:bg-gray-800/40">
+                  <th className="py-3 px-4 text-center">Rank</th>
                   <th className="py-3 px-4">Logo</th>
                   <th className="py-3 px-4">Company Name</th>
                   <th className="py-3 px-4">Website</th>
@@ -362,10 +397,10 @@ export default function ExhibitorsPage() {
               </thead>
               <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
                 {loading ? (
-                  <TableLoader colSpan={6} text="Loading exhibitor companies..." />
+                  <TableLoader colSpan={7} text="Loading exhibitor companies..." />
                 ) : paginatedCompanies.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="py-12 text-center text-gray-500 text-sm">
+                    <td colSpan={7} className="py-12 text-center text-gray-500 text-sm">
                       {companies.length === 0 ? "No exhibitor companies yet." : "No exhibitors match your filters."}
                     </td>
                   </tr>
@@ -378,6 +413,9 @@ export default function ExhibitorsPage() {
                         key={company.id}
                         className="hover:bg-gray-50/80 dark:hover:bg-gray-800/40 transition-colors"
                       >
+                        <td className="py-3 px-4 text-center font-bold text-gray-900 dark:text-gray-100">
+                          {company.rank ?? <span className="font-normal text-gray-400">—</span>}
+                        </td>
                         <td className="py-3 px-4">
                           <div className="w-12 h-12 rounded-lg border border-gray-200 dark:border-gray-700 bg-white flex items-center justify-center overflow-hidden">
                             {logoUrl ? (
@@ -545,6 +583,25 @@ export default function ExhibitorsPage() {
                       ))}
                     </select>
                   </div>
+                </div>
+
+                <div>
+                  <label htmlFor="exhibitor-rank" className="block font-semibold text-gray-700 dark:text-gray-300 mb-1">
+                    Rank
+                  </label>
+                  <input
+                    id="exhibitor-rank"
+                    type="number"
+                    min={1}
+                    step={1}
+                    value={rank}
+                    onChange={(e) => setRank(e.target.value)}
+                    placeholder="e.g. 1"
+                    className="w-full px-3 py-2 border border-gray-200 dark:border-gray-700 dark:bg-gray-900 rounded-lg focus:outline-none focus:border-[#AA2D7B]"
+                  />
+                  <p className="text-[10px] text-gray-400 mt-1">
+                    Display order: 1 is shown first. Companies without a rank come last.
+                  </p>
                 </div>
 
                 <div>

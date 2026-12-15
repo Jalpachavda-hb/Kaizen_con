@@ -21,7 +21,7 @@ export const API_ENDPOINTS = {
   SCHEDULES: `${API_BASE_URL}/schedules`,
   DELEGATES: `${API_BASE_URL}/delegates`,
   DELEGATES_SYNC: `${API_BASE_URL}/delegates/sync`,
-  DELEGATES_SYNC_DIFFERENCES: `${API_BASE_URL}/delegates/sync/differences`,
+  DELEGATES_SYNC_DIFFERENCES: `${API_BASE_URL}/delegates/sync/differences`,                          
   SESSIONS: `${API_BASE_URL}/sessions`,
   EMAIL_AGENT_CONTACTS: `${BASE_URL}/api/v1/email-agent/contacts`,
   EMAIL_AGENT_CAMPAIGNS: `${BASE_URL}/api/v1/email-agent/campaigns`,
@@ -576,14 +576,15 @@ export const getExhibitorCompanies = async (id) => {
 
 /**
  * @param {{ id?: number|null, company_name?: string, website_link?: string,
- *           description?: string, type?: string, logo?: File|null }} company
+ *           description?: string, type?: string, rank?: number|'', logo?: File|null }} company
+ * rank: display order, 1 or higher (1 is shown first). Pass '' to clear it, omit to leave it unchanged.
  */
 export const saveExhibitorCompany = async (company) => {
   const body = new FormData();
   if (company.id !== undefined && company.id !== null && Number(company.id) > 0) {
     body.append('id', String(company.id));
   }
-  ['company_name', 'website_link', 'description', 'type'].forEach((key) => {
+  ['company_name', 'website_link', 'description', 'type', 'rank'].forEach((key) => {
     const value = company[key];
     if (value !== undefined && value !== null) body.append(key, String(value));
   });
@@ -2886,6 +2887,35 @@ export const answerQuestionApi = async (sessionId, questionId, answer) => {
 };
 
 /**
+ * Format an answer with AI (preview only - does not save the answer)
+ * Endpoint: POST /api/sessions/{session_id}/questions/{question_id}/answer/format
+ *
+ * @param {string} sessionId
+ * @param {string} questionId
+ * @param {string} answerText
+ * @returns {Promise<{ original_answer: string, formatted_answer: string, is_formatted: boolean }>}
+ */
+export const formatAnswerApi = async (sessionId, questionId, answerText) => {
+  const targetSession = sessionId || QA_DEFAULT_SESSION_ID;
+  const url = `${API_BASE_URL}/sessions/${encodeURIComponent(targetSession)}/questions/${encodeURIComponent(questionId)}/answer/format`;
+  const response = await fetch(url, {
+    method: 'POST',
+    headers: bearerHeaders({
+      Accept: 'application/json',
+      'Content-Type': 'application/json',
+    }),
+    body: JSON.stringify({ answer_text: answerText }),
+  });
+  const data = await response.json().catch(() => null);
+  if (!response.ok) {
+    handleUnauthorized(response);
+    const errorMsg = data?.detail || data?.message || `Failed to format answer: ${response.status}`;
+    throw new Error(typeof errorMsg === 'string' ? errorMsg : JSON.stringify(errorMsg));
+  }
+  return data;
+};
+
+/**
  * Get WebSocket URL for Live Q&A session
  * @param {string} [sessionId]
  * @returns {string}
@@ -3777,6 +3807,7 @@ export default {
   approveQuestionApi,
   rejectQuestionApi,
   answerQuestionApi,
+  formatAnswerApi,
   getQaWsUrl,
   getLiveSessions,
   createLiveSession,
