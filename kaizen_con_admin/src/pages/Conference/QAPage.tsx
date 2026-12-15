@@ -8,10 +8,13 @@ import {
   QA_DEFAULT_SESSION_ID,
   approveQuestionApi,
   rejectQuestionApi,
+  answerQuestionApi,
   getSessionQuestions,
   getLiveSessions,
   getQaWsUrl,
+  transcribeClinicalAudio,
 } from "../../api/ApiPath";
+import { MicrophoneIcon, StopIcon } from "../../icons/conferenceIcons";
 
 export interface LiveQuestionItem {
   id: string;
@@ -21,6 +24,8 @@ export interface LiveQuestionItem {
   status: "pending" | "approved" | "rejected" | "selected" | "answered" | string;
   category?: string | null;
   ai_summary?: string | null;
+  answer?: string | null;
+  answered_at?: string | null;
   vote_count: number;
   created_at: string;
 }
@@ -51,6 +56,8 @@ const normalizeQuestion = (q: any, fallback?: LiveQuestionItem): LiveQuestionIte
     status: String(q.status ?? fallback?.status ?? "pending").toLowerCase(),
     category: q.category ?? fallback?.category ?? null,
     ai_summary: q.ai_summary ?? fallback?.ai_summary ?? null,
+    answer: q.answer !== undefined ? q.answer : fallback?.answer ?? null,
+    answered_at: q.answered_at !== undefined ? q.answered_at : fallback?.answered_at ?? null,
     vote_count: votes !== undefined && votes !== null ? Number(votes) || 0 : fallback?.vote_count ?? 0,
     created_at: q.created_at ?? fallback?.created_at ?? new Date().toISOString(),
   };
@@ -76,6 +83,48 @@ const RECONNECT_BASE_MS = 1000;
 const RECONNECT_MAX_MS = 15000;
 /** How often the list is re-loaded from the server while the tab is visible (same as Polls). */
 const LIVE_SYNC_INTERVAL_MS = 3000;
+const ANSWER_MAX_LENGTH = 5000;
+
+const extractTranscribedText = (res: any): string => {
+  if (typeof res === "string") return res.trim();
+  if (!res || typeof res !== "object") return "";
+  const candidates = [
+    res.text,
+    res.transcript,
+    res.transcription,
+    res.answer,
+    res.result,
+    res?.data?.text,
+    res?.data?.transcript,
+    res?.data?.transcription,
+    res?.results?.text,
+    res?.results?.transcript,
+  ];
+  for (const val of candidates) {
+    if (typeof val === "string" && val.trim()) return val.trim();
+  }
+  return "";
+};
+
+const pickRecorderMimeType = (): { mimeType: string; ext: string } => {
+  if (typeof MediaRecorder === "undefined" || typeof MediaRecorder.isTypeSupported !== "function") {
+    return { mimeType: "", ext: "webm" };
+  }
+  const options = [
+    { mimeType: "audio/webm;codecs=opus", ext: "webm" },
+    { mimeType: "audio/webm", ext: "webm" },
+    { mimeType: "audio/mp4", ext: "m4a" },
+    { mimeType: "audio/ogg;codecs=opus", ext: "ogg" },
+    { mimeType: "audio/ogg", ext: "ogg" },
+  ];
+  return options.find((opt) => MediaRecorder.isTypeSupported(opt.mimeType)) ?? { mimeType: "", ext: "webm" };
+};
+
+const formatRecordingSeconds = (totalSeconds: number) => {
+  const mins = Math.floor(totalSeconds / 60);
+  const secs = totalSeconds % 60;
+  return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+};
 
 export default function QAPage() {
   const { success, error: toastError, info } = useToast();
@@ -149,6 +198,21 @@ export default function QAPage() {
 
   // Fullscreen Presenter Mode
   const [isPresenterMode, setIsPresenterMode] = useState(false);
+
+  // Answer Modal & Voice Transcription State
+  const [viewingAnswerQuestion, setViewingAnswerQuestion] = useState<LiveQuestionItem | null>(null);
+  const [answeringQuestion, setAnsweringQuestion] = useState<LiveQuestionItem | null>(null);
+  const [answerText, setAnswerText] = useState("");
+  const [isSavingAnswer, setIsSavingAnswer] = useState(false);
+  const [isRecordingAnswer, setIsRecordingAnswer] = useState(false);
+  const [recordingAnswerSeconds, setRecordingAnswerSeconds] = useState(0);
+  const [isTranscribingAnswer, setIsTranscribingAnswer] = useState(false);
+  const [answerMicError, setAnswerMicError] = useState<string | null>(null);
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const mediaStreamRef = useRef<MediaStream | null>(null);
+  const audioChunksRef = useRef<BlobPart[]>([]);
+  const recordingTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const discardRecordingRef = useRef<boolean>(false);
 
   // WebSocket refs
   const wsRef = useRef<WebSocket | null>(null);
@@ -472,6 +536,206 @@ export default function QAPage() {
     }
   };
 
+  const cleanupAnswerRecording = useCallback((discard = true) => {
+    discardRecordingRef.current = discard;
+    if (recordingTimerRef.current) {
+      clearInterval(recordingTimerRef.current);
+      recordingTimerRef.current = null;
+    }
+    const recorder = mediaRecorderRef.current;
+    if (recorder && recorder.state !== "inactive") {
+      try {
+        recorder.stop();
+      } catch {
+        // ignore
+      }
+    }
+    mediaRecorderRef.current = null;
+    if (mediaStreamRef.current) {
+      mediaStreamRef.current.getTracks().forEach((track) => track.stop());
+      mediaStreamRef.current = null;
+    }
+    setIsRecordingAnswer(false);
+    setRecordingAnswerSeconds(0);
+  }, []);
+
+  useEffect(() => () => cleanupAnswerRecording(true), [cleanupAnswerRecording]);
+
+  const openAnswerModal = (q: LiveQuestionItem) => {
+    cleanupAnswerRecording(true);
+    setAnsweringQuestion(q);
+    setAnswerText(q.answer || "");
+    setAnswerMicError(null);
+    setIsTranscribingAnswer(false);
+  };
+
+  const closeAnswerModal = () => {
+    if (isSavingAnswer) return;
+    cleanupAnswerRecording(true);
+    setAnsweringQuestion(null);
+    setAnswerText("");
+    setAnswerMicError(null);
+    setIsTranscribingAnswer(false);
+  };
+
+  const startAnswerRecording = async () => {
+    if (isRecordingAnswer || isTranscribingAnswer || isSavingAnswer) return;
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
+      const msg = "Audio recording is not supported in this browser.";
+      setAnswerMicError(msg);
+      toastError(msg);
+      return;
+    }
+
+    setAnswerMicError(null);
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      mediaStreamRef.current = stream;
+
+      const { mimeType, ext } = pickRecorderMimeType();
+      const recorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
+      mediaRecorderRef.current = recorder;
+      audioChunksRef.current = [];
+      discardRecordingRef.current = false;
+
+      recorder.ondataavailable = (event: BlobEvent) => {
+        if (event.data && event.data.size > 0) {
+          audioChunksRef.current.push(event.data);
+        }
+      };
+
+      recorder.onstop = async () => {
+        if (recordingTimerRef.current) {
+          clearInterval(recordingTimerRef.current);
+          recordingTimerRef.current = null;
+        }
+        stream.getTracks().forEach((track) => track.stop());
+        if (mediaStreamRef.current === stream) mediaStreamRef.current = null;
+        if (mediaRecorderRef.current === recorder) mediaRecorderRef.current = null;
+        setIsRecordingAnswer(false);
+        setRecordingAnswerSeconds(0);
+
+        if (discardRecordingRef.current) {
+          audioChunksRef.current = [];
+          return;
+        }
+
+        const finalMime = recorder.mimeType || mimeType || "audio/webm";
+        const blob = new Blob(audioChunksRef.current, { type: finalMime });
+        audioChunksRef.current = [];
+
+        if (blob.size === 0) {
+          const msg = "No audio captured. Please speak and try again.";
+          setAnswerMicError(msg);
+          toastError(msg);
+          return;
+        }
+
+        const audioFile = new File([blob], `answer-audio.${ext}`, { type: finalMime });
+        setIsTranscribingAnswer(true);
+        try {
+          const res = await transcribeClinicalAudio(audioFile);
+          const transcript = extractTranscribedText(res);
+          if (transcript) {
+            setAnswerText((prev) => {
+              const combined = prev.trim() ? `${prev.trim()} ${transcript}` : transcript;
+              return combined.slice(0, ANSWER_MAX_LENGTH);
+            });
+            success("Audio transcribed into the answer field.");
+          } else {
+            const msg = "Transcription returned empty text. Please try speaking clearly.";
+            setAnswerMicError(msg);
+            toastError(msg);
+          }
+        } catch (err: any) {
+          console.error("Error transcribing answer audio:", err);
+          const msg = err?.message || "Failed to transcribe recorded audio.";
+          setAnswerMicError(msg);
+          toastError(msg);
+        } finally {
+          setIsTranscribingAnswer(false);
+        }
+      };
+
+      recorder.start(250);
+      setIsRecordingAnswer(true);
+      setRecordingAnswerSeconds(0);
+      recordingTimerRef.current = setInterval(() => {
+        setRecordingAnswerSeconds((prev) => prev + 1);
+      }, 1000);
+    } catch (err: any) {
+      console.error("Microphone access error:", err);
+      const msg =
+        err?.name === "NotAllowedError" || err?.name === "PermissionDeniedError"
+          ? "Microphone permission was denied. Please allow mic access in your browser."
+          : err?.message || "Could not start microphone recording.";
+      setAnswerMicError(msg);
+      toastError(msg);
+      cleanupAnswerRecording(true);
+    }
+  };
+
+  const stopAnswerRecording = () => {
+    if (!isRecordingAnswer) return;
+    discardRecordingRef.current = false;
+    if (recordingTimerRef.current) {
+      clearInterval(recordingTimerRef.current);
+      recordingTimerRef.current = null;
+    }
+    setIsRecordingAnswer(false);
+    const recorder = mediaRecorderRef.current;
+    if (recorder && recorder.state !== "inactive") {
+      recorder.stop();
+    }
+  };
+
+  const handleSaveAnswer = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!answeringQuestion || isSavingAnswer || isRecordingAnswer || isTranscribingAnswer) return;
+
+    const trimmed = answerText.trim();
+    if (!trimmed) {
+      toastError("Please enter or speak an answer before saving.");
+      return;
+    }
+    if (trimmed.length > ANSWER_MAX_LENGTH) {
+      toastError(`Answer cannot exceed ${ANSWER_MAX_LENGTH} characters.`);
+      return;
+    }
+
+    const targetSession = activeSessionId || answeringQuestion.session_id || sessionInfo?.id || "";
+    if (!isRealSessionId(targetSession)) {
+      toastError("No active session selected.");
+      return;
+    }
+
+    setIsSavingAnswer(true);
+    try {
+      const updated = await answerQuestionApi(targetSession, answeringQuestion.id, trimmed);
+      setQuestions((prev) =>
+        prev.map((q) =>
+          q.id === answeringQuestion.id
+            ? {
+                ...q,
+                answer: updated?.answer ?? trimmed,
+                answered_at: updated?.answered_at ?? new Date().toISOString(),
+              }
+            : q
+        )
+      );
+      success("Answer saved successfully!");
+      cleanupAnswerRecording(true);
+      setAnsweringQuestion(null);
+      setAnswerText("");
+      setAnswerMicError(null);
+    } catch (err: any) {
+      console.error("Error saving answer:", err);
+      toastError(err?.message || "Failed to save answer.");
+    } finally {
+      setIsSavingAnswer(false);
+    }
+  };
+
   // Categories list derived from current questions
   const categories = useMemo(() => {
     const set = new Set<string>();
@@ -493,7 +757,8 @@ export default function QAPage() {
         const inAuthor = (q.author_name || "").toLowerCase().includes(query);
         const inCategory = (q.category || "").toLowerCase().includes(query);
         const inSummary = (q.ai_summary || "").toLowerCase().includes(query);
-        if (!inText && !inAuthor && !inCategory && !inSummary) return false;
+        const inAnswer = (q.answer || "").toLowerCase().includes(query);
+        if (!inText && !inAuthor && !inCategory && !inSummary && !inAnswer) return false;
       }
       return true;
     });
@@ -860,6 +1125,38 @@ export default function QAPage() {
                       {/* Moderator Action Buttons */}
                       <td className="px-4 py-3 align-top text-center whitespace-nowrap">
                         <div className="inline-flex items-center gap-1.5 justify-center">
+                          {q.answer && (
+                            <button
+                              type="button"
+                              onClick={() => setViewingAnswerQuestion(q)}
+                              disabled={isLoading}
+                              className="p-1.5 text-xs font-semibold text-teal-700 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/40 hover:bg-teal-100 dark:hover:bg-teal-900/50 rounded-lg border border-teal-200 dark:border-teal-800 transition-colors disabled:opacity-50 cursor-pointer inline-flex items-center justify-center"
+                              data-tooltip="View Answer"
+                            >
+                              <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                                <path d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                <path d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                              </svg>
+                            </button>
+                          )}
+
+                          <button
+                            type="button"
+                            onClick={() => openAnswerModal(q)}
+                            disabled={isLoading}
+                            className={`p-1.5 text-xs font-semibold rounded-lg border transition-colors disabled:opacity-50 cursor-pointer inline-flex items-center justify-center ${
+                              q.answer
+                                ? "text-[#AA2D7B] dark:text-pink-300 bg-pink-50 dark:bg-pink-950/40 hover:bg-pink-100 dark:hover:bg-pink-900/50 border-pink-200 dark:border-pink-800"
+                                : "text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/40 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 border-indigo-200 dark:border-indigo-800"
+                            }`}
+                            data-tooltip={q.answer ? "Edit Answer" : "Write Answer"}
+                          >
+                            <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                              <path d="M12 20h9" />
+                              <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
+                            </svg>
+                          </button>
+
                           {q.status !== "approved" && (
                             <button
                               type="button"
@@ -1063,6 +1360,22 @@ export default function QAPage() {
                       &ldquo;{q.text}&rdquo;
                     </p>
 
+                    {q.answer && (
+                      <div
+                        className="mb-4 px-4 py-3 rounded-xl text-sm leading-relaxed"
+                        style={{
+                          backgroundColor: "#FAF5F9",
+                          border: "1px solid #EADDE7",
+                          color: "#55355E",
+                        }}
+                      >
+                        <span className="font-bold mr-1.5" style={{ color: "#AA2D7B" }}>
+                          Answer:
+                        </span>
+                        {q.answer}
+                      </div>
+                    )}
+
                     <div
                       className="flex items-center justify-between text-xs font-semibold pt-3 border-t"
                       style={{
@@ -1205,6 +1518,209 @@ export default function QAPage() {
                   </p>
                 </div>
               )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* WRITE / SPEAK ANSWER MODAL */}
+      {answeringQuestion && (
+        <div className="fixed inset-0 z-[99999] flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs">
+          <form
+            onSubmit={handleSaveAnswer}
+            className="bg-white dark:bg-gray-800 rounded-xl shadow-xl max-w-3xl w-full p-6 sm:p-7 space-y-4 border border-gray-200 dark:border-gray-700 max-h-[90vh] overflow-y-auto"
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h3 className="text-lg font-bold text-gray-900 dark:text-white">
+                  {answeringQuestion.answer ? "Edit Answer" : "Write Answer"}
+                </h3>
+                <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+                  {answeringQuestion.author_name || "Anonymous Delegate"} · ID {answeringQuestion.id}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={closeAnswerModal}
+                disabled={isSavingAnswer}
+                className="p-1 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 rounded-lg cursor-pointer disabled:opacity-50"
+                aria-label="Close answer dialog"
+              >
+                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                  <path d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+
+            <div className="p-3 rounded-lg bg-gray-50 dark:bg-gray-900/60 border border-gray-200 dark:border-gray-700">
+              <p className="text-[10px] font-bold uppercase tracking-wider text-[#AA2D7B] mb-1">Question</p>
+              <p className="text-sm font-medium text-gray-800 dark:text-gray-200 leading-snug">
+                {answeringQuestion.text}
+              </p>
+            </div>
+
+            <div>
+              <div className="flex items-center justify-between gap-2 mb-1.5">
+                <label
+                  htmlFor="qa-answer-input"
+                  className="block text-xs font-semibold text-gray-700 dark:text-gray-300"
+                >
+                  Answer
+                </label>
+
+                {isRecordingAnswer ? (
+                  <button
+                    type="button"
+                    onClick={stopAnswerRecording}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-rose-600 hover:bg-rose-700 text-white shadow-xs transition-colors cursor-pointer"
+                  >
+                    <span className="w-2 h-2 rounded-full bg-white animate-pulse" />
+                    <StopIcon className="w-3.5 h-3.5" />
+                    <span>Stop ({formatRecordingSeconds(recordingAnswerSeconds)})</span>
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={startAnswerRecording}
+                    disabled={isTranscribingAnswer || isSavingAnswer}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+                    title="Speak your answer using the microphone"
+                  >
+                    {isTranscribingAnswer ? (
+                      <>
+                        <span className="w-3.5 h-3.5 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin" />
+                        <span>Transcribing...</span>
+                      </>
+                    ) : (
+                      <>
+                        <MicrophoneIcon className="w-3.5 h-3.5" />
+                        <span>Speak Answer</span>
+                      </>
+                    )}
+                  </button>
+                )}
+              </div>
+
+              <textarea
+                id="qa-answer-input"
+                rows={10}
+                maxLength={ANSWER_MAX_LENGTH}
+                value={answerText}
+                onChange={(e) => setAnswerText(e.target.value)}
+                disabled={isSavingAnswer || isTranscribingAnswer}
+                placeholder="Type the answer or click Speak Answer to dictate via microphone..."
+                className="w-full min-h-[220px] resize-y text-sm px-3.5 py-3 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-gray-800 dark:text-gray-200 outline-none focus:border-[#AA2D7B] focus:ring-1 focus:ring-[#AA2D7B] disabled:opacity-60 leading-relaxed"
+              />
+
+              <div className="flex items-center justify-between mt-1.5 text-[11px]">
+                <span className="text-gray-400">
+                  {isRecordingAnswer
+                    ? "Listening... Click Stop when finished speaking."
+                    : isTranscribingAnswer
+                    ? "Converting speech to text..."
+                    : "You can edit the transcribed text before saving."}
+                </span>
+                <span className="text-gray-400 font-mono">
+                  {answerText.length}/{ANSWER_MAX_LENGTH}
+                </span>
+              </div>
+
+              {answerMicError && (
+                <div
+                  role="alert"
+                  className="mt-2 p-2.5 rounded-lg text-xs bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800"
+                >
+                  {answerMicError}
+                </div>
+              )}
+            </div>
+
+            <div className="flex items-center justify-end gap-3 pt-1">
+              <button
+                type="button"
+                onClick={closeAnswerModal}
+                disabled={isSavingAnswer}
+                className="px-4 py-2 text-sm font-medium text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors cursor-pointer disabled:opacity-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={isSavingAnswer || isRecordingAnswer || isTranscribingAnswer || !answerText.trim()}
+                className="px-4 py-2 text-sm font-semibold bg-[#AA2D7B] hover:bg-[#8e2566] text-white rounded-lg transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+              >
+                {isSavingAnswer ? "Saving..." : "Save Answer"}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* VIEW ANSWER MODAL */}
+      {viewingAnswerQuestion && (
+        <div className="fixed inset-0 z-[99999] flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs">
+          <div className="bg-white dark:bg-gray-800 rounded-xl shadow-xl max-w-3xl w-full p-6 sm:p-7 space-y-4 border border-gray-200 dark:border-gray-700 max-h-[90vh] overflow-y-auto">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h3 className="text-lg font-bold text-gray-900 dark:text-white">Question Answer</h3>
+                <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+                  {viewingAnswerQuestion.author_name || "Anonymous Delegate"} · ID {viewingAnswerQuestion.id}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setViewingAnswerQuestion(null)}
+                className="p-1 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 rounded-lg cursor-pointer"
+                aria-label="Close answer preview"
+              >
+                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                  <path d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+
+            <div className="p-3.5 rounded-lg bg-gray-50 dark:bg-gray-900/60 border border-gray-200 dark:border-gray-700">
+              <p className="text-[10px] font-bold uppercase tracking-wider text-[#AA2D7B] mb-1">Question</p>
+              <p className="text-sm font-semibold text-gray-900 dark:text-gray-100 leading-snug">
+                {viewingAnswerQuestion.text}
+              </p>
+            </div>
+
+            <div className="p-4 rounded-lg bg-emerald-50/60 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/60">
+              <div className="flex items-center justify-between gap-2 mb-1.5">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
+                  Answer
+                </p>
+                {viewingAnswerQuestion.answered_at && (
+                  <span className="text-[11px] text-emerald-700/80 dark:text-emerald-300/80">
+                    {formatDate(viewingAnswerQuestion.answered_at)}
+                  </span>
+                )}
+              </div>
+              <p className="text-sm text-gray-800 dark:text-gray-200 whitespace-pre-line leading-relaxed">
+                {viewingAnswerQuestion.answer}
+              </p>
+            </div>
+
+            <div className="flex items-center justify-end gap-3 pt-1">
+              <button
+                type="button"
+                onClick={() => setViewingAnswerQuestion(null)}
+                className="px-4 py-2 text-sm font-medium text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors cursor-pointer"
+              >
+                Close
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const target = viewingAnswerQuestion;
+                  setViewingAnswerQuestion(null);
+                  openAnswerModal(target);
+                }}
+                className="px-4 py-2 text-sm font-semibold bg-[#AA2D7B] hover:bg-[#8e2566] text-white rounded-lg transition-colors cursor-pointer"
+              >
+                Edit Answer
+              </button>
             </div>
           </div>
         </div>

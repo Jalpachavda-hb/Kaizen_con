@@ -8,17 +8,14 @@ import {
   groupWordsIntoSpeakerTurns,
   formatTimestamp,
   getElevenLabsApiKey,
-  textToSpeech,
   TranscriptionResponse,
   DiarizedTurn,
 } from "../../services/elevenlabsService";
 import {
   APP_LANGUAGES,
-  TTS_LANGUAGES,
-  TTS_MODEL_CHAR_LIMIT,
   getLanguage,
 } from "../../services/elevenlabsLanguages";
-import { generateClinicalSummary } from "../../api/ApiPath";
+import { generateClinicalSummary, getSchedules } from "../../api/ApiPath";
 import {
   MicrophoneIcon,
   WaveformIcon,
@@ -26,11 +23,22 @@ import {
   PlayIcon,
   StopIcon,
   CloudUploadIcon,
+  PdfFileIcon,
 } from "../../icons/conferenceIcons";
 
 type InputTab = "record" | "upload";
 type ViewTab = "formatted" | "plain";
 type LiveTurn = DiarizedTurn & { pending?: boolean };
+
+interface ScheduleOption {
+  id: number;
+  title: string;
+  date?: string;
+  start_time?: string;
+  end_time?: string;
+}
+
+const TRANSCRIPT_MAX_LENGTH = 50000;
 
 // Live slicing tuning (audio is cut at natural pauses for ElevenLabs Scribe)
 const SPEECH_RMS_THRESHOLD = 0.012; // RMS above this counts as voice
@@ -88,16 +96,6 @@ export default function LiveTranscriptPage() {
   const [languageId, setLanguageId] = useState<string>("en");
   const languageRef = useRef(getLanguage("en"));
 
-  // Text-to-Speech (ElevenLabs multilingual)
-  const [ttsLangId, setTtsLangId] = useState<string>("en");
-  const [ttsText, setTtsText] = useState<string>(getLanguage("en").sampleText);
-  const [isGeneratingSpeech, setIsGeneratingSpeech] = useState<boolean>(false);
-  const [ttsAudioUrl, setTtsAudioUrl] = useState<string | null>(null);
-  const [ttsError, setTtsError] = useState<string | null>(null);
-  const [ttsMeta, setTtsMeta] = useState<string>("");
-  const ttsAudioRef = useRef<HTMLAudioElement | null>(null);
-  const ttsAbortRef = useRef<AbortController | null>(null);
-
   // Input Selection Tab
   const [activeTab, setActiveTab] = useState<InputTab>("record");
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -125,9 +123,17 @@ export default function LiveTranscriptPage() {
   const [audioCurrentTime, setAudioCurrentTime] = useState<number>(0);
   const [audioDuration, setAudioDuration] = useState<number>(0);
 
-  // Clinical Summary API State
+  // Clinical Summary / Session Report PDF API State
+  const [schedules, setSchedules] = useState<ScheduleOption[]>([]);
+  const [isLoadingSchedules, setIsLoadingSchedules] = useState<boolean>(true);
+  const [schedulesError, setSchedulesError] = useState<string | null>(null);
+  const [selectedScheduleId, setSelectedScheduleId] = useState<string>("");
+  const [reportDocumentFile, setReportDocumentFile] = useState<File | null>(null);
+  const [reportAudioFile, setReportAudioFile] = useState<File | null>(null);
   const [isGeneratingSummary, setIsGeneratingSummary] = useState<boolean>(false);
-  const [clinicalSummary, setClinicalSummary] = useState<string | null>(null);
+  const [reportPdfUrl, setReportPdfUrl] = useState<string | null>(null);
+  const [reportFilename, setReportFilename] = useState<string>("session_report.pdf");
+  const [speakerAudioPath, setSpeakerAudioPath] = useState<string | null>(null);
   const [showSummaryModal, setShowSummaryModal] = useState<boolean>(false);
 
   // View & Filters
@@ -617,7 +623,12 @@ export default function LiveTranscriptPage() {
         fullBuffer.set(c, off);
         off += c.length;
       }
-      setActiveAudioSrc(URL.createObjectURL(encodeWAV(fullBuffer, sr)));
+      const wavBlob = encodeWAV(fullBuffer, sr);
+      const wavFile = new File([wavBlob], `session_recording_${Date.now()}.wav`, {
+        type: "audio/wav",
+      });
+      setReportAudioFile(wavFile);
+      setActiveAudioSrc(URL.createObjectURL(wavBlob));
     }
 
     audioContextRef.current?.close().catch(() => { });
@@ -636,9 +647,14 @@ export default function LiveTranscriptPage() {
     setTurns([]);
     setLiveInterimText("");
     setLiveDraftText("");
-    setClinicalSummary(null);
     setTranscriptionResult(null);
     setActiveAudioSrc(null);
+    setReportAudioFile(null);
+    setReportPdfUrl((prev) => {
+      if (prev) URL.revokeObjectURL(prev);
+      return null;
+    });
+    setSpeakerAudioPath(null);
     info("Transcript cleared.");
   };
 
@@ -727,79 +743,6 @@ export default function LiveTranscriptPage() {
     }
   };
 
-  // Release generated TTS audio object URLs
-  useEffect(() => {
-    return () => {
-      if (ttsAudioUrl) URL.revokeObjectURL(ttsAudioUrl);
-    };
-  }, [ttsAudioUrl]);
-
-  useEffect(() => {
-    return () => ttsAbortRef.current?.abort();
-  }, []);
-
-  const handleTtsLanguageChange = (id: string) => {
-    const prev = getLanguage(ttsLangId);
-    const next = getLanguage(id);
-    setTtsLangId(next.id);
-    setTtsError(null);
-    // Swap in the sample sentence only if the user hasn't typed their own text
-    if (!ttsText.trim() || ttsText === prev.sampleText) setTtsText(next.sampleText);
-  };
-
-  /**
-   * Generate speech with ElevenLabs in the selected language and play it.
-   */
-  const handleGenerateSpeech = async () => {
-    const lang = getLanguage(ttsLangId);
-    if (!lang.ttsModel) return;
-    if (!getElevenLabsApiKey()) {
-      const msg = "ElevenLabs API key is missing. Set VITE_ELEVENLABS_API_KEY in .env and restart the dev server.";
-      setTtsError(msg);
-      toastError(msg);
-      return;
-    }
-
-    ttsAbortRef.current?.abort();
-    const controller = new AbortController();
-    ttsAbortRef.current = controller;
-    setIsGeneratingSpeech(true);
-    setTtsError(null);
-
-    try {
-      const blob = await textToSpeech(ttsText, {
-        modelId: lang.ttsModel,
-        languageCode: lang.iso1,
-        signal: controller.signal,
-      });
-      const url = URL.createObjectURL(blob);
-      setTtsAudioUrl(url);
-      setTtsMeta(`${lang.label} • ${lang.ttsModel} • ${(blob.size / 1024).toFixed(0)} KB`);
-      // Play once React has attached the new src
-      requestAnimationFrame(() => {
-        ttsAudioRef.current?.play().catch((err) => {
-          console.warn("TTS autoplay blocked:", err);
-          info("Audio ready — press play to listen.");
-        });
-      });
-      success(`Speech generated in ${lang.label}.`);
-    } catch (err: unknown) {
-      if (err instanceof DOMException && err.name === "AbortError") return;
-      console.error("ElevenLabs TTS error:", err);
-      const msg = err instanceof Error ? err.message : "Speech generation failed.";
-      setTtsError(msg);
-      toastError(msg);
-    } finally {
-      if (ttsAbortRef.current === controller) {
-        ttsAbortRef.current = null;
-        setIsGeneratingSpeech(false);
-      }
-    }
-  };
-
-  const ttsLang = getLanguage(ttsLangId);
-  const ttsCharLimit = ttsLang.ttsModel ? TTS_MODEL_CHAR_LIMIT[ttsLang.ttsModel] : 0;
-
   // Seek audio playback
   const handleSeekAudio =(timeInSeconds: number) => {
     if (audioPlayerRef.current) {
@@ -851,51 +794,98 @@ export default function LiveTranscriptPage() {
     success("Transcript downloaded as .txt");
   };
 
-  // Call Clinical Summary API (POST /api/clinical/summary)
+  // Load schedules for the Session Report dropdown
+  const loadSchedules = useCallback(async () => {
+    setIsLoadingSchedules(true);
+    setSchedulesError(null);
+    try {
+      const list = await getSchedules();
+      const items: ScheduleOption[] = Array.isArray(list)
+        ? list
+            .map((s: any) => {
+              const id = Number(s?.id ?? s?.schedule_id);
+              if (!id) return null;
+              return {
+                id,
+                title: s?.title || s?.session_title || `Schedule #${id}`,
+                date: s?.date || s?.session_date,
+                start_time: s?.start_time,
+                end_time: s?.end_time,
+              };
+            })
+            .filter(Boolean) as ScheduleOption[]
+        : [];
+      items.sort((a, b) => {
+        const ka = `${a.date || ""} ${a.start_time || ""}`;
+        const kb = `${b.date || ""} ${b.start_time || ""}`;
+        return ka === kb ? a.id - b.id : ka.localeCompare(kb);
+      });
+      setSchedules(items);
+    } catch (err: any) {
+      console.error("Failed to load schedules:", err);
+      setSchedulesError(err?.message || "Failed to load schedules.");
+    } finally {
+      setIsLoadingSchedules(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadSchedules();
+  }, [loadSchedules]);
+
+  useEffect(() => {
+    return () => {
+      if (reportPdfUrl) URL.revokeObjectURL(reportPdfUrl);
+    };
+  }, [reportPdfUrl]);
+
+  // Call Clinical Summary / Session Report PDF API (POST /api/clinical/summary)
   const handleGenerateClinicalSummary = async () => {
+    if (!selectedScheduleId) {
+      toastError("Please select a schedule from the dropdown.");
+      return;
+    }
+
     const textToSend = fullTranscriptText.trim();
-    if (!textToSend) {
-      toastError("No transcript available. Please speak or upload audio first.");
+    if (!textToSend && !reportDocumentFile) {
+      toastError("Provide a transcript or upload a session document (PDF, DOCX, or PPTX).");
       return;
     }
 
     setIsGeneratingSummary(true);
     try {
-      info("Sending transcript to Clinical Summary API...");
-      const res = await generateClinicalSummary(textToSend);
-      const summaryText =
-        res?.data?.summary ||
-        res?.summary ||
-        res?.result ||
-        (typeof res === "string" ? res : JSON.stringify(res?.data || res));
+      info("Generating session report PDF...");
+      const { blob, filename, speakerAudioPath: audioPath } = await generateClinicalSummary({
+        scheduleId: selectedScheduleId,
+        document: reportDocumentFile,
+        transcript: textToSend || null,
+        audio: reportAudioFile,
+      });
 
-      setClinicalSummary(summaryText);
+      const nextUrl = URL.createObjectURL(blob);
+      setReportPdfUrl((prev) => {
+        if (prev) URL.revokeObjectURL(prev);
+        return nextUrl;
+      });
+      setReportFilename(filename);
+      setSpeakerAudioPath(audioPath);
       setShowSummaryModal(true);
-      success(res?.success_message || "Clinical summary generated successfully!");
+      success("Session report PDF generated successfully!");
     } catch (err: any) {
       console.error("Clinical summary generation failed:", err);
-      toastError(err.message || "Failed to generate clinical summary.");
+      toastError(err?.message || "Failed to generate session report PDF.");
     } finally {
       setIsGeneratingSummary(false);
     }
   };
 
-  const handleCopySummary = () => {
-    if (!clinicalSummary) return;
-    navigator.clipboard.writeText(clinicalSummary);
-    success("Clinical summary copied to clipboard!");
-  };
-
-  const handleDownloadSummary = () => {
-    if (!clinicalSummary) return;
-    const blob = new Blob([clinicalSummary], { type: "text/plain;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
+  const handleDownloadReportPdf = () => {
+    if (!reportPdfUrl) return;
     const link = document.createElement("a");
-    link.href = url;
-    link.download = `clinical_summary_${new Date().toISOString().slice(0, 10)}.txt`;
+    link.href = reportPdfUrl;
+    link.download = reportFilename || "session_report.pdf";
     link.click();
-    URL.revokeObjectURL(url);
-    success("Clinical summary downloaded as .txt");
+    success("Session report PDF downloaded!");
   };
 
   // Filtered turns based on search
@@ -1128,6 +1118,7 @@ export default function LiveTranscriptPage() {
                           const file = e.target.files?.[0] || null;
                           setSelectedFile(file);
                           if (file) {
+                            setReportAudioFile(file);
                             const url = URL.createObjectURL(file);
                             setActiveAudioSrc(url);
                           }
@@ -1216,80 +1207,183 @@ export default function LiveTranscriptPage() {
                 )}
               </div>
 
-              {/* TEXT-TO-SPEECH CARD (ElevenLabs multilingual) */}
-              <div className="bg-white dark:bg-gray-800 rounded-xl p-5 border border-gray-200 dark:border-gray-700 shadow-xs space-y-3">
-                <div className="flex items-center justify-between border-b border-gray-100 dark:border-gray-700 pb-3">
-                  <h3 className="text-base font-bold text-gray-900 dark:text-white flex items-center gap-2">
-                    <AudioSpeakerIcon className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
-                    <span>Text to Speech</span>
-                  </h3>
-                  <select
-                    aria-label="Speech language"
-                    value={ttsLangId}
-                    onChange={(e) => handleTtsLanguageChange(e.target.value)}
-                    disabled={isGeneratingSpeech}
-                    className="px-2.5 py-1.5 text-xs rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-gray-800 dark:text-gray-200 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+              {/* SESSION REPORT PDF CARD (POST /api/clinical/summary) */}
+              <div className="bg-white dark:bg-gray-800 rounded-xl p-5 border border-gray-200 dark:border-gray-700 shadow-xs space-y-4">
+                <div className="flex items-start justify-between gap-2 border-b border-gray-100 dark:border-gray-700 pb-3">
+                  <div>
+                    <h3 className="text-base font-bold text-gray-900 dark:text-white flex items-center gap-2">
+                      <PdfFileIcon className="w-5 h-5 text-purple-600 dark:text-purple-400" />
+                      <span>Session Report PDF</span>
+                    </h3>
+                    <p className="text-[11px] text-gray-500 dark:text-gray-400 mt-0.5">
+                      Generate PDF with key takeaways, summary &amp; evidence matrix
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={loadSchedules}
+                    disabled={isLoadingSchedules}
+                    className="px-2 py-1 text-[11px] font-medium text-gray-600 dark:text-gray-300 bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 rounded-md transition-colors cursor-pointer disabled:opacity-50"
+                    title="Refresh schedules list"
                   >
-                    {TTS_LANGUAGES.map((l) => (
-                      <option key={l.id} value={l.id}>
-                        {l.label} ({l.nativeLabel})
+                    {isLoadingSchedules ? "Loading..." : "Refresh"}
+                  </button>
+                </div>
+
+                {/* 1. Schedule ID Dropdown (required) */}
+                <div>
+                  <label
+                    htmlFor="clinical-schedule-select"
+                    className="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1"
+                  >
+                    Schedule <span className="text-rose-500">*</span>
+                  </label>
+                  <select
+                    id="clinical-schedule-select"
+                    value={selectedScheduleId}
+                    onChange={(e) => setSelectedScheduleId(e.target.value)}
+                    disabled={isLoadingSchedules || isGeneratingSummary}
+                    className="w-full text-xs px-3 py-2.5 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-gray-800 dark:text-gray-200 outline-none focus:border-purple-500 focus:ring-1 focus:ring-purple-500 disabled:opacity-60 cursor-pointer"
+                  >
+                    <option value="">
+                      {isLoadingSchedules ? "Loading schedules..." : "-- Select Schedule --"}
+                    </option>
+                    {schedules.map((s) => (
+                      <option key={s.id} value={String(s.id)}>
+                        #{s.id} — {s.title}
+                        {s.date ? ` (${s.date}${s.start_time ? ` ${s.start_time.slice(0, 5)}` : ""})` : ""}
                       </option>
                     ))}
                   </select>
+                  {schedulesError && (
+                    <p className="text-[11px] text-rose-600 dark:text-rose-400 mt-1">{schedulesError}</p>
+                  )}
                 </div>
 
-                <textarea
-                  rows={4}
-                  lang={ttsLang.iso1}
-                  dir={ttsLang.iso1 === "ar" ? "rtl" : "auto"}
-                  value={ttsText}
-                  onChange={(e) => {
-                    setTtsText(e.target.value);
-                    setTtsError(null);
-                  }}
-                  placeholder={`Type ${ttsLang.label} text to speak...`}
-                  className="w-full p-3 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 text-sm text-gray-800 dark:text-gray-200 focus:outline-none focus:ring-1 focus:ring-indigo-500"
-                />
-                <div className="flex items-center justify-between text-[11px] text-gray-400">
-                  <span>
-                    Model: <span className="font-mono">{ttsLang.ttsModel}</span>
-                  </span>
-                  <span className={ttsText.length > ttsCharLimit ? "text-rose-600 font-semibold" : ""}>
-                    {ttsText.length}/{ttsCharLimit}
+                {/* 2. Document Upload (optional: PDF, DOCX, PPTX) */}
+                <div>
+                  <div className="flex items-center justify-between mb-1">
+                    <label
+                      htmlFor="clinical-document-input"
+                      className="block text-xs font-semibold text-gray-700 dark:text-gray-300"
+                    >
+                      Session Material <span className="font-normal text-gray-400">(optional: PDF, DOCX, PPTX)</span>
+                    </label>
+                    {reportDocumentFile && (
+                      <button
+                        type="button"
+                        onClick={() => setReportDocumentFile(null)}
+                        className="text-[11px] font-semibold text-rose-600 hover:underline cursor-pointer"
+                      >
+                        Remove
+                      </button>
+                    )}
+                  </div>
+                  <input
+                    id="clinical-document-input"
+                    type="file"
+                    accept=".pdf,.docx,.pptx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.presentationml.presentation"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0] || null;
+                      setReportDocumentFile(file);
+                      e.target.value = "";
+                    }}
+                    disabled={isGeneratingSummary}
+                    className="hidden"
+                  />
+                  <label
+                    htmlFor="clinical-document-input"
+                    className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg border border-dashed border-gray-300 dark:border-gray-600 bg-gray-50/60 dark:bg-gray-900/50 hover:border-purple-400 text-xs text-gray-600 dark:text-gray-300 cursor-pointer transition-colors"
+                  >
+                    <span className="truncate">
+                      {reportDocumentFile ? reportDocumentFile.name : "Choose PDF, DOCX or PPTX..."}
+                    </span>
+                    <span className="shrink-0 text-[11px] font-semibold text-purple-600 dark:text-purple-400">
+                      {reportDocumentFile
+                        ? `${(reportDocumentFile.size / (1024 * 1024)).toFixed(2)} MB`
+                        : "Browse"}
+                    </span>
+                  </label>
+                </div>
+
+                {/* 3. Speaker Audio (optional) */}
+                <div>
+                  <div className="flex items-center justify-between mb-1">
+                    <label
+                      htmlFor="clinical-audio-input"
+                      className="block text-xs font-semibold text-gray-700 dark:text-gray-300"
+                    >
+                      Speaker Audio <span className="font-normal text-gray-400">(optional, stored on server)</span>
+                    </label>
+                    {reportAudioFile && (
+                      <button
+                        type="button"
+                        onClick={() => setReportAudioFile(null)}
+                        className="text-[11px] font-semibold text-rose-600 hover:underline cursor-pointer"
+                      >
+                        Remove
+                      </button>
+                    )}
+                  </div>
+                  <input
+                    id="clinical-audio-input"
+                    type="file"
+                    accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.webm"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0] || null;
+                      setReportAudioFile(file);
+                      e.target.value = "";
+                    }}
+                    disabled={isGeneratingSummary}
+                    className="hidden"
+                  />
+                  <label
+                    htmlFor="clinical-audio-input"
+                    className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg border border-dashed border-gray-300 dark:border-gray-600 bg-gray-50/60 dark:bg-gray-900/50 hover:border-purple-400 text-xs text-gray-600 dark:text-gray-300 cursor-pointer transition-colors"
+                  >
+                    <span className="truncate">
+                      {reportAudioFile ? reportAudioFile.name : "Choose speaker audio (auto-filled from recording/upload)..."}
+                    </span>
+                    <span className="shrink-0 text-[11px] font-semibold text-purple-600 dark:text-purple-400">
+                      {reportAudioFile
+                        ? `${(reportAudioFile.size / (1024 * 1024)).toFixed(2)} MB`
+                        : "Browse"}
+                    </span>
+                  </label>
+                </div>
+
+                {/* 4. Transcript status */}
+                <div className="flex items-center justify-between text-[11px] px-3 py-2 rounded-lg bg-gray-50 dark:bg-gray-900/60 border border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-300">
+                  <span>Transcript (from live/uploaded audio)</span>
+                  <span className="font-mono">
+                    {Math.min(fullTranscriptText.trim().length, TRANSCRIPT_MAX_LENGTH).toLocaleString()}/
+                    {TRANSCRIPT_MAX_LENGTH.toLocaleString()}
                   </span>
                 </div>
 
                 <button
                   type="button"
-                  onClick={handleGenerateSpeech}
-                  disabled={isGeneratingSpeech || !ttsText.trim() || ttsText.length > ttsCharLimit}
-                  className="w-full py-2.5 px-4 rounded-xl font-semibold text-sm transition-all flex items-center justify-center gap-2 cursor-pointer bg-indigo-600 hover:bg-indigo-700 text-white shadow-md disabled:bg-gray-200 dark:disabled:bg-gray-700 disabled:text-gray-400 disabled:shadow-none disabled:cursor-not-allowed"
+                  onClick={handleGenerateClinicalSummary}
+                  disabled={
+                    isGeneratingSummary ||
+                    isRecording ||
+                    !selectedScheduleId ||
+                    (!fullTranscriptText.trim() && !reportDocumentFile)
+                  }
+                  className="w-full py-2.5 px-4 rounded-xl font-semibold text-sm transition-all flex items-center justify-center gap-2 cursor-pointer bg-purple-600 hover:bg-purple-700 text-white shadow-md disabled:bg-gray-200 dark:disabled:bg-gray-700 disabled:text-gray-400 disabled:shadow-none disabled:cursor-not-allowed"
                 >
-                  {isGeneratingSpeech ? (
+                  {isGeneratingSummary ? (
                     <>
                       <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                      <span>Generating {ttsLang.label} speech...</span>
+                      <span>Generating Session Report PDF...</span>
                     </>
                   ) : (
                     <>
-                      <PlayIcon className="w-4 h-4" />
-                      <span>Speak in {ttsLang.label}</span>
+                      <PdfFileIcon className="w-4 h-4" />
+                      <span>{reportPdfUrl ? "Regenerate Session Report PDF" : "Generate Session Report PDF"}</span>
                     </>
                   )}
                 </button>
-
-                {ttsError && (
-                  <div role="alert" className="p-2.5 rounded-lg text-xs bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800">
-                    {ttsError}
-                  </div>
-                )}
-
-                {ttsAudioUrl && (
-                  <div className="p-3 rounded-lg bg-gray-100 dark:bg-gray-750 border border-gray-200 dark:border-gray-700">
-                    <div className="mb-1.5 text-[11px] text-gray-500 dark:text-gray-400">{ttsMeta}</div>
-                    <audio ref={ttsAudioRef} src={ttsAudioUrl} controls className="w-full h-8" />
-                  </div>
-                )}
               </div>
             </div>
 
@@ -1510,7 +1604,7 @@ export default function LiveTranscriptPage() {
               </div>
 
               {/* Output Footer Actions Bar */}
-              {(turns.length > 0 || hasLiveText || clinicalSummary) && (
+              {(turns.length > 0 || hasLiveText || reportPdfUrl || reportDocumentFile) && (
                 <div className="p-4 border-t border-gray-100 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-750/30 flex flex-wrap items-center justify-between gap-3">
                   <div className="flex items-center gap-2">
                     <button
@@ -1536,9 +1630,9 @@ export default function LiveTranscriptPage() {
                     </button>
                   </div>
 
-                  {/* Clinical Summary Action Button (Placed on Right Side) */}
+                  {/* Clinical Summary / Session Report PDF Actions */}
                   <div className="flex items-center gap-2">
-                    {clinicalSummary && (
+                    {reportPdfUrl && (
                       <button
                         type="button"
                         onClick={() => setShowSummaryModal(true)}
@@ -1548,27 +1642,34 @@ export default function LiveTranscriptPage() {
                           <path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
                           <path strokeLinecap="round" strokeLinejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
                         </svg>
-                        <span>View Summary</span>
+                        <span>View Report PDF</span>
                       </button>
                     )}
                     <button
                       type="button"
                       onClick={handleGenerateClinicalSummary}
-                      disabled={isGeneratingSummary || isRecording || (!turns.length && !hasLiveText)}
+                      disabled={
+                        isGeneratingSummary ||
+                        isRecording ||
+                        !selectedScheduleId ||
+                        (!turns.length && !hasLiveText && !reportDocumentFile)
+                      }
                       className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold bg-purple-600 hover:bg-purple-700 text-white shadow-xs transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-                      title="Send transcript payload to POST https://api.kaizencon.in/api/clinical/summary"
+                      title={
+                        !selectedScheduleId
+                          ? "Select a schedule in the Session Report PDF card first"
+                          : "Generate session report PDF via POST /api/clinical/summary"
+                      }
                     >
                       {isGeneratingSummary ? (
                         <>
                           <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                          <span>Generating Clinical Summary...</span>
+                          <span>Generating PDF...</span>
                         </>
                       ) : (
                         <>
-                          <svg className="w-3.5 h-3.5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
-                            <path strokeLinecap="round" strokeLinejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                          </svg>
-                          <span>{clinicalSummary ? "Regenerate Clinical Summary" : "Generate Clinical Summary"}</span>
+                          <PdfFileIcon className="w-3.5 h-3.5 text-white" />
+                          <span>{reportPdfUrl ? "Regenerate Report PDF" : "Generate Report PDF"}</span>
                         </>
                       )}
                     </button>
@@ -1576,37 +1677,38 @@ export default function LiveTranscriptPage() {
                 </div>
               )}
 
-              {/* INLINE CLINICAL SUMMARY SECTION (When Generated) */}
-              {clinicalSummary && (
-                <div className="p-4 sm:p-5 border-t border-purple-100 dark:border-purple-900/50 bg-gradient-to-br from-purple-50/50 to-indigo-50/30 dark:from-purple-950/20 dark:to-indigo-950/20 space-y-3">
-                  <div className="flex items-center justify-between">
+              {/* INLINE GENERATED REPORT PDF CARD */}
+              {reportPdfUrl && (
+                <div className="p-4 sm:p-5 border-t border-purple-100 dark:border-purple-900/50 bg-gradient-to-br from-purple-50/50 to-indigo-50/30 dark:from-purple-950/20 dark:to-indigo-950/20 space-y-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
-                      <span className="w-2 h-2 rounded-full bg-purple-500 animate-pulse" />
-                      <h4 className="text-xs font-bold uppercase tracking-wider text-purple-900 dark:text-purple-300 flex items-center gap-1.5">
-                        <span>Clinical Summary</span>
-                       
+                      <span className="w-2 h-2 rounded-full bg-emerald-500" />
+                      <h4 className="text-xs font-bold uppercase tracking-wider text-purple-900 dark:text-purple-300">
+                        Session Report PDF Ready — {reportFilename}
                       </h4>
                     </div>
                     <div className="flex items-center gap-2">
                       <button
                         type="button"
-                        onClick={handleCopySummary}
+                        onClick={() => setShowSummaryModal(true)}
                         className="px-2.5 py-1 text-xs font-medium rounded-md bg-white dark:bg-gray-800 border border-purple-200 dark:border-purple-800 text-purple-700 dark:text-purple-300 hover:bg-purple-50 dark:hover:bg-purple-900/40 transition-colors cursor-pointer"
                       >
-                        Copy
+                        Preview PDF
                       </button>
                       <button
                         type="button"
-                        onClick={handleDownloadSummary}
-                        className="px-2.5 py-1 text-xs font-medium rounded-md bg-white dark:bg-gray-800 border border-purple-200 dark:border-purple-800 text-purple-700 dark:text-purple-300 hover:bg-purple-50 dark:hover:bg-purple-900/40 transition-colors cursor-pointer"
+                        onClick={handleDownloadReportPdf}
+                        className="px-2.5 py-1 text-xs font-semibold rounded-md bg-purple-600 hover:bg-purple-700 text-white transition-colors cursor-pointer"
                       >
-                        Download
+                        Download PDF
                       </button>
                     </div>
                   </div>
-                  <div className="p-3.5 rounded-lg bg-white dark:bg-gray-900 border border-purple-200/60 dark:border-purple-800/40 text-xs text-gray-800 dark:text-gray-200 leading-relaxed whitespace-pre-wrap font-sans">
-                    {clinicalSummary}
-                  </div>
+                  {speakerAudioPath && (
+                    <p className="text-[11px] text-gray-600 dark:text-gray-300 font-mono">
+                      Stored Speaker Audio: {speakerAudioPath}
+                    </p>
+                  )}
                 </div>
               )}
             </div>
@@ -1614,27 +1716,26 @@ export default function LiveTranscriptPage() {
         </main>
       </div>
 
-      {/* CLINICAL SUMMARY MODAL */}
-      {showSummaryModal && clinicalSummary && (
+      {/* SESSION REPORT PDF MODAL */}
+      {showSummaryModal && reportPdfUrl && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs">
-          <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl max-w-2xl w-full p-6 space-y-4 border border-gray-200 dark:border-gray-700 animate-in fade-in zoom-in-95 duration-150">
+          <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl max-w-4xl w-full p-6 space-y-4 border border-gray-200 dark:border-gray-700 max-h-[92vh] flex flex-col">
             {/* Modal Header */}
             <div className="flex items-center justify-between border-b border-gray-100 dark:border-gray-700 pb-3">
               <div className="flex items-center gap-2.5">
                 <div className="w-8 h-8 rounded-lg bg-purple-100 dark:bg-purple-900/50 text-purple-600 dark:text-purple-300 flex items-center justify-center">
-                  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                  </svg>
+                  <PdfFileIcon className="w-4 h-4" />
                 </div>
                 <div>
                   <h3 className="text-base font-bold text-gray-900 dark:text-white flex items-center gap-2">
-                    <span>Clinical Summary</span>
+                    <span>Session Report PDF</span>
                     <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
-                      Generated Successfully
+                      Generated
                     </span>
                   </h3>
                   <p className="text-[11px] text-gray-500 dark:text-gray-400">
-                    Generated from transcript payload via POST https://api.kaizencon.in/api/clinical/summary
+                    {reportFilename}
+                    {speakerAudioPath ? ` · Audio saved: ${speakerAudioPath}` : ""}
                   </p>
                 </div>
               </div>
@@ -1648,27 +1749,32 @@ export default function LiveTranscriptPage() {
               </button>
             </div>
 
-            {/* Modal Body */}
-            <div className="max-h-[420px] overflow-y-auto p-4 rounded-xl bg-gray-50 dark:bg-gray-900/80 border border-gray-200 dark:border-gray-700 text-sm text-gray-800 dark:text-gray-200 leading-relaxed font-normal whitespace-pre-wrap">
-              {clinicalSummary}
+            {/* Modal PDF Preview */}
+            <div className="flex-1 min-h-[460px]">
+              <iframe
+                src={reportPdfUrl}
+                title={reportFilename}
+                className="w-full h-[520px] rounded-xl border border-gray-200 dark:border-gray-700 bg-white"
+              />
             </div>
 
             {/* Modal Actions */}
-            <div className="flex items-center justify-between pt-2 border-t border-gray-100 dark:border-gray-700">
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-gray-100 dark:border-gray-700">
               <div className="flex items-center gap-2">
+                <a
+                  href={reportPdfUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="px-3.5 py-1.5 rounded-lg border border-gray-200 dark:border-gray-700 hover:bg-gray-100 dark:hover:bg-gray-700 text-xs font-semibold text-gray-700 dark:text-gray-200 transition-colors"
+                >
+                  Open in New Tab
+                </a>
                 <button
                   type="button"
-                  onClick={handleCopySummary}
-                  className="px-3.5 py-1.5 rounded-lg border border-gray-200 dark:border-gray-700 hover:bg-gray-100 dark:hover:bg-gray-700 text-xs font-semibold text-gray-700 dark:text-gray-200 transition-colors cursor-pointer"
+                  onClick={handleDownloadReportPdf}
+                  className="px-3.5 py-1.5 rounded-lg bg-purple-600 hover:bg-purple-700 text-xs font-semibold text-white transition-colors cursor-pointer"
                 >
-                  Copy Summary
-                </button>
-                <button
-                  type="button"
-                  onClick={handleDownloadSummary}
-                  className="px-3.5 py-1.5 rounded-lg border border-gray-200 dark:border-gray-700 hover:bg-gray-100 dark:hover:bg-gray-700 text-xs font-semibold text-gray-700 dark:text-gray-200 transition-colors cursor-pointer"
-                >
-                  Download .txt
+                  Download PDF
                 </button>
               </div>
               <button

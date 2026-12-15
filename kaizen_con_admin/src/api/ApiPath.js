@@ -37,6 +37,7 @@ export const API_ENDPOINTS = {
   KNOWLEDGE_QUESTIONS: `${API_BASE_URL}/knowledge/questions`,
   SCHEDULE_EVIDENCE_MATRIX: `${API_BASE_URL}/schedules/evidence-matrix`,
   CLINICAL_SUMMARY: `${API_BASE_URL}/clinical/summary`,
+  CLINICAL_TRANSCRIBE: `${API_BASE_URL}/clinical/transcribe`,
   
   NOTIFICATIONS: `${API_BASE_URL}/notifications`,
   // Moderation (see src/services/moderationService.ts)
@@ -2760,7 +2761,7 @@ const unwrapQuestionList = (data) => {
  */
 export const getSessionQuestions = async (sessionId) => {
   const targetSession = sessionId || QA_DEFAULT_SESSION_ID;
-  const url = appendAccessToken(`${API_BASE_URL}/sessions/${targetSession}/questions`);
+  const url = `${API_BASE_URL}/sessions/${targetSession}/questions`;
   const response = await fetch(url, {
     method: 'GET',
     headers: bearerHeaders({ Accept: 'application/json' }),
@@ -2781,9 +2782,7 @@ export const getSessionQuestions = async (sessionId) => {
  */
 export const getSessionQuestion = async (sessionId, questionId) => {
   const targetSession = sessionId || QA_DEFAULT_SESSION_ID;
-  const url = appendAccessToken(
-    `${API_BASE_URL}/sessions/${targetSession}/questions/${encodeURIComponent(questionId)}`
-  );
+  const url = `${API_BASE_URL}/sessions/${targetSession}/questions/${encodeURIComponent(questionId)}`;
   const response = await fetch(url, {
     method: 'GET',
     headers: bearerHeaders({ Accept: 'application/json' }),
@@ -2805,9 +2804,7 @@ export const getSessionQuestion = async (sessionId, questionId) => {
  */
 export const deleteSessionQuestion = async (sessionId, questionId) => {
   const targetSession = sessionId || QA_DEFAULT_SESSION_ID;
-  const url = appendAccessToken(
-    `${API_BASE_URL}/sessions/${targetSession}/questions/${encodeURIComponent(questionId)}`
-  );
+  const url = `${API_BASE_URL}/sessions/${targetSession}/questions/${encodeURIComponent(questionId)}`;
   const response = await fetch(url, {
     method: 'DELETE',
     headers: bearerHeaders({ Accept: 'application/json' }),
@@ -2823,9 +2820,7 @@ export const deleteSessionQuestion = async (sessionId, questionId) => {
 
 export const approveQuestionApi = async (sessionId, questionId) => {
   const targetSession = sessionId || QA_DEFAULT_SESSION_ID;
-  const url = appendAccessToken(
-    `${API_BASE_URL}/sessions/${targetSession}/questions/${questionId}/approve`
-  );
+  const url = `${API_BASE_URL}/sessions/${targetSession}/questions/${questionId}/approve`;
   const response = await fetch(url, {
     method: 'POST',
     headers: bearerHeaders({
@@ -2844,9 +2839,7 @@ export const approveQuestionApi = async (sessionId, questionId) => {
 
 export const rejectQuestionApi = async (sessionId, questionId) => {
   const targetSession = sessionId || QA_DEFAULT_SESSION_ID;
-  const url = appendAccessToken(
-    `${API_BASE_URL}/sessions/${targetSession}/questions/${questionId}/reject`
-  );
+  const url = `${API_BASE_URL}/sessions/${targetSession}/questions/${questionId}/reject`;
   const response = await fetch(url, {
     method: 'POST',
     headers: bearerHeaders({
@@ -2861,6 +2854,35 @@ export const rejectQuestionApi = async (sessionId, questionId) => {
     throw new Error(typeof errorMsg === 'string' ? errorMsg : JSON.stringify(errorMsg));
   }
   return await response.json();
+};
+
+/**
+ * Set or replace the answer shown under a live Q&A question
+ * Endpoint: POST /api/sessions/{session_id}/questions/{question_id}/answer
+ *
+ * @param {string} sessionId
+ * @param {string} questionId
+ * @param {string} answer
+ * @returns {Promise<any>}
+ */
+export const answerQuestionApi = async (sessionId, questionId, answer) => {
+  const targetSession = sessionId || QA_DEFAULT_SESSION_ID;
+  const url = `${API_BASE_URL}/sessions/${encodeURIComponent(targetSession)}/questions/${encodeURIComponent(questionId)}/answer`;
+  const response = await fetch(url, {
+    method: 'POST',
+    headers: bearerHeaders({
+      Accept: 'application/json',
+      'Content-Type': 'application/json',
+    }),
+    body: JSON.stringify({ answer }),
+  });
+  const data = await response.json().catch(() => null);
+  if (!response.ok) {
+    handleUnauthorized(response);
+    const errorMsg = data?.detail || data?.message || `Failed to save answer: ${response.status}`;
+    throw new Error(typeof errorMsg === 'string' ? errorMsg : JSON.stringify(errorMsg));
+  }
+  return data;
 };
 
 /**
@@ -3586,38 +3608,115 @@ export const clearEvidenceMatrix = async (scheduleId) =>
   );
 
 /**
- * Generate Clinical Summary from transcript text
- * Endpoint: POST /api/clinical/summary
- * @param {string} transcript - Full transcript text
- * @returns {Promise<any>}
+ * Generate a KaizenCon conference session report PDF
+ * Endpoint: POST /api/clinical/summary (multipart/form-data)
+ * Fields: schedule_id (required integer), document (optional PDF/DOCX/PPTX),
+ *         transcript (optional string, max 50000), audio (optional audio file)
+ *
+ * @param {{
+ *   scheduleId: number | string,
+ *   document?: File | Blob | null,
+ *   transcript?: string | null,
+ *   audio?: File | Blob | null,
+ * }} params
+ * @returns {Promise<{ blob: Blob, filename: string, speakerAudioPath: string | null }>}
  */
-export const generateClinicalSummary = async (transcript) => {
+export const generateClinicalSummary = async ({
+  scheduleId,
+  document = null,
+  transcript = "",
+  audio = null,
+} = {}) => {
   try {
-    const response = await fetch(API_ENDPOINTS.CLINICAL_SUMMARY, {
-      method: "POST",
-      headers: {
-        "Accept": "*/*",
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({ transcript }),
-    });
-
-    const data = await response.json().catch(() => null);
-
-    if (!response.ok) {
-      const errMsg =
-        data?.detail ||
-        data?.error_message ||
-        data?.message ||
-        "Failed to generate clinical summary";
-      throw new Error(typeof errMsg === "string" ? errMsg : JSON.stringify(errMsg));
+    const parsedId = Number(scheduleId);
+    if (!Number.isInteger(parsedId) || parsedId <= 0) {
+      throw new Error("Please select a valid schedule.");
     }
 
-    return data;
+    const formData = new FormData();
+    formData.append("schedule_id", String(parsedId));
+
+    if (document) {
+      formData.append("document", document);
+    }
+
+    const trimmedTranscript = typeof transcript === "string" ? transcript.trim() : "";
+    if (trimmedTranscript) {
+      formData.append("transcript", trimmedTranscript.slice(0, 50000));
+    }
+
+    if (audio) {
+      formData.append("audio", audio);
+    }
+
+    const response = await fetch(API_ENDPOINTS.CLINICAL_SUMMARY, {
+      method: "POST",
+      headers: bearerHeaders({ Accept: "application/pdf, application/json" }),
+      body: formData,
+    });
+
+    if (!response.ok) {
+      const data = await response.json().catch(() => null);
+      handleUnauthorized(response);
+      let errMsg = data?.detail || data?.error_message || data?.message;
+      if (Array.isArray(errMsg)) {
+        errMsg = errMsg.map((e) => e?.msg || JSON.stringify(e)).join("; ");
+      }
+      throw new Error(
+        typeof errMsg === "string" && errMsg.trim()
+          ? errMsg
+          : `Failed to generate session report (${response.status})`
+      );
+    }
+
+    const blob = await response.blob();
+    const disposition = response.headers.get("Content-Disposition");
+    const filename = extractFilenameFromDisposition(
+      disposition,
+      `session_report_${parsedId}.pdf`
+    );
+    const speakerAudioPath = response.headers.get("X-Speaker-Audio-Path");
+
+    return { blob, filename, speakerAudioPath };
   } catch (error) {
     console.error("Error in generateClinicalSummary API:", error);
     throw error;
   }
+};
+
+/**
+ * Transcribe recorded audio using the backend clinical transcription endpoint
+ * Endpoint: POST /api/clinical/transcribe (multipart/form-data, field: audio_file)
+ *
+ * @param {Blob|File} audioFile
+ * @param {string} [filename]
+ * @returns {Promise<any>}
+ */
+export const transcribeClinicalAudio = async (audioFile, filename = 'answer-audio.webm') => {
+  const formData = new FormData();
+  if (audioFile instanceof File) {
+    formData.append('audio_file', audioFile);
+  } else {
+    formData.append('audio_file', audioFile, filename);
+  }
+
+  const response = await fetch(API_ENDPOINTS.CLINICAL_TRANSCRIBE, {
+    method: 'POST',
+    headers: bearerHeaders({ Accept: 'application/json' }),
+    body: formData,
+  });
+
+  const data = await response.json().catch(() => null);
+  if (!response.ok) {
+    handleUnauthorized(response);
+    const errMsg =
+      data?.detail ||
+      data?.error_message ||
+      data?.message ||
+      `Failed to transcribe audio: ${response.status}`;
+    throw new Error(typeof errMsg === 'string' ? errMsg : JSON.stringify(errMsg));
+  }
+  return data;
 };
 
 export default {
@@ -3677,6 +3776,7 @@ export default {
   deleteSessionQuestion,
   approveQuestionApi,
   rejectQuestionApi,
+  answerQuestionApi,
   getQaWsUrl,
   getLiveSessions,
   createLiveSession,
@@ -3699,4 +3799,5 @@ export default {
   saveEvidenceMatrix,
   clearEvidenceMatrix,
   generateClinicalSummary,
+  transcribeClinicalAudio,
 };

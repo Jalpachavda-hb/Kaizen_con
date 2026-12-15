@@ -18,12 +18,32 @@ type FieldKey =
   | "patient_selection"
   | "current_evidence_position";
 
-const FIELDS: { key: FieldKey; label: string; placeholder: string }[] = [
-  { key: "quality_of_evidence", label: "Quality of Evidence", placeholder: "e.g. Moderate — mostly RCTs and meta-analyses" },
-  { key: "clinical_outcome_advantage", label: "Clinical Outcome Advantage", placeholder: "e.g. Lower conversion rate, similar complications" },
-  { key: "technical_advantage", label: "Technical Advantage", placeholder: "e.g. Better ergonomics and dissection in the deep pelvis" },
-  { key: "patient_selection", label: "Patient Selection", placeholder: "e.g. Obese male patients with low rectal tumours" },
-  { key: "current_evidence_position", label: "Current Evidence Position", placeholder: "e.g. Equivalent outcomes; advantage in selected cases" },
+const FIELDS: { key: FieldKey; label: string; options: readonly string[] }[] = [
+  {
+    key: "quality_of_evidence",
+    label: "Quality of Evidence",
+    options: ["High", "Moderate", "Low"],
+  },
+  {
+    key: "clinical_outcome_advantage",
+    label: "Clinical Outcome Advantage",
+    options: ["Demonstrated", "Possible", "Not demonstrated"],
+  },
+  {
+    key: "technical_advantage",
+    label: "Technical Advantage",
+    options: ["Major", "Moderate", "Minimal"],
+  },
+  {
+    key: "patient_selection",
+    label: "Patient Selection",
+    options: ["Routine", "Selected", "Highly selected"],
+  },
+  {
+    key: "current_evidence_position",
+    label: "Current Evidence Position",
+    options: ["Supported", "Selective", "Equivalent options", "Evidence insufficient"],
+  },
 ];
 
 type Matrix = Record<FieldKey, string>;
@@ -532,21 +552,39 @@ export default function EvidenceMatrixPage() {
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {FIELDS.map((f, i) => (
-                <div key={f.key} className={i === FIELDS.length - 1 ? "md:col-span-2" : ""}>
-                  <label className="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-1">{f.label}</label>
-                  <textarea
-                    value={form[f.key]}
-                    onChange={(e) => setForm((prev) => ({ ...prev, [f.key]: e.target.value }))}
-                    disabled={isFetchingRow || isSaving}
-                    rows={3}
-                    placeholder={f.placeholder}
-                    className="w-full text-sm px-3 py-2 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-gray-800 dark:text-gray-200 outline-none focus:border-[#AA2D7B] focus:ring-1 focus:ring-[#AA2D7B] disabled:opacity-60"
-                  />
-                </div>
-              ))}
+              {FIELDS.map((f, i) => {
+                const value = form[f.key];
+                const hasLegacyValue = Boolean(value && !f.options.includes(value));
+                return (
+                  <div key={f.key} className={i === FIELDS.length - 1 ? "md:col-span-2" : ""}>
+                    <label
+                      htmlFor={`evidence-field-${f.key}`}
+                      className="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-1"
+                    >
+                      {f.label}
+                    </label>
+                    <select
+                      id={`evidence-field-${f.key}`}
+                      value={value}
+                      onChange={(e) => setForm((prev) => ({ ...prev, [f.key]: e.target.value }))}
+                      disabled={isFetchingRow || isSaving}
+                      className="w-full text-sm px-3 py-2.5 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-gray-800 dark:text-gray-200 outline-none focus:border-[#AA2D7B] focus:ring-1 focus:ring-[#AA2D7B] disabled:opacity-60 cursor-pointer disabled:cursor-not-allowed"
+                    >
+                      <option value="">-- Not set --</option>
+                      {f.options.map((option) => (
+                        <option key={option} value={option}>
+                          {option}
+                        </option>
+                      ))}
+                      {hasLegacyValue && (
+                        <option value={value}>{value} (current)</option>
+                      )}
+                    </select>
+                  </div>
+                );
+              })}
             </div>
-            <p className="text-[11px] text-gray-400">Leave a field empty to clear it.</p>
+            <p className="text-[11px] text-gray-400">Select &ldquo;-- Not set --&rdquo; to clear a field.</p>
 
             <div className="flex items-center justify-end gap-3 pt-1">
               <button
