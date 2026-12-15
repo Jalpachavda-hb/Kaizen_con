@@ -57,6 +57,89 @@
   background: transparent;
 }
 
+.kz-floating-chatbot-btn:not(.is-active) .kz-floating-btn-content {
+  animation: kzBotFloat 3.4s ease-in-out infinite;
+  will-change: transform;
+}
+
+/* Soft pulsing ambient light aura behind the mascot */
+.kz-floating-chatbot-btn:not(.is-active) .kz-floating-btn-content::before {
+  content: '';
+  position: absolute;
+  inset: -8px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(216, 90, 154, 0.45) 0%,
+    rgba(170, 45, 123, 0.18) 55%,
+    transparent 74%
+  );
+  filter: blur(6px);
+  z-index: -1;
+  pointer-events: none;
+  animation: kzLightAura 3.4s ease-in-out infinite;
+}
+
+/* Continuous soft light sweep across the circular mascot */
+.kz-floating-chatbot-btn:not(.is-active) .kz-floating-btn-content::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: linear-gradient(
+    120deg,
+    transparent 28%,
+    rgba(255, 255, 255, 0.48) 50%,
+    transparent 72%
+  );
+  background-size: 240% 240%;
+  background-position: 200% 200%;
+  pointer-events: none;
+  animation: kzLightSweep 3.8s ease-in-out infinite;
+}
+
+.kz-floating-chatbot-btn:hover .kz-floating-btn-content {
+  animation-play-state: paused;
+}
+
+@keyframes kzBotFloat {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-7px);
+  }
+}
+
+@keyframes kzLightAura {
+  0%, 100% {
+    opacity: 0.45;
+    transform: scale(0.95);
+  }
+  50% {
+    opacity: 0.95;
+    transform: scale(1.08);
+  }
+}
+
+@keyframes kzLightSweep {
+  0% {
+    background-position: 180% 180%;
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  65% {
+    background-position: -80% -80%;
+    opacity: 1;
+  }
+  100% {
+    background-position: -80% -80%;
+    opacity: 0;
+  }
+}
+
 .kz-floating-bot-img {
   width: 100%;
   height: 100%;
@@ -121,11 +204,13 @@
   cursor: pointer;
   user-select: none;
   max-width: calc(100vw - 140px);
-  animation: kzGreetingPop 0.3s cubic-bezier(0.2, 0.9, 0.3, 1);
+  animation: kzGreetingPop 0.3s cubic-bezier(0.2, 0.9, 0.3, 1),
+             kzGreetingFloat 3.4s ease-in-out 0.35s infinite;
   transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 
 .kz-floating-greeting:hover {
+  animation-play-state: paused;
   transform: translateY(-2px);
   box-shadow: 0 14px 34px rgba(43, 16, 52, 0.18),
               0 4px 10px rgba(0, 0, 0, 0.08);
@@ -197,6 +282,24 @@
   to {
     opacity: 1;
     transform: translateX(0) scale(1);
+  }
+}
+
+@keyframes kzGreetingFloat {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kz-floating-chatbot-btn:not(.is-active) .kz-floating-btn-content,
+  .kz-floating-chatbot-btn:not(.is-active) .kz-floating-btn-content::before,
+  .kz-floating-chatbot-btn:not(.is-active) .kz-floating-btn-content::after,
+  .kz-floating-greeting {
+    animation: none !important;
   }
 }
 
