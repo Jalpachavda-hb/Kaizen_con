@@ -107,7 +107,7 @@ export default function Footer() {
           <h3 className="kz-footer-nav-heading">Conference</h3>
           <div className="kz-footer-heading-bar" aria-hidden="true"></div>
           <ul className="kz-footer-nav-list">
-            <li><a href="/about" onClick={(e) => handleFooterNav(e, '/about')}>About KaizenCon</a></li>
+            <li><a href="/about" onClick={(e) => handleFooterNav(e, '/about')}>About KAIZENCON</a></li>
             <li><a href="/programme" onClick={(e) => handleFooterNav(e, '/programme')}>Programme</a></li>
             <li><a href="/faculty" onClick={(e) => handleFooterNav(e, '/faculty')}>Faculty</a></li>
             <li><a href="/exhibitors" onClick={(e) => handleFooterNav(e, '/exhibitors')}>Exhibitors</a></li>

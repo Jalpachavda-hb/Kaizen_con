@@ -15,6 +15,7 @@ export const API_ENDPOINTS = {
   EMAIL_AGENT_CONTACTS: `${BASE_URL}/api/v1/email-agent/contacts`,
   BROCHURE_DOWNLOAD: `${API_BASE_URL}/brochure/download`,
   KNOWLEDGE_SYNC_DB: `${API_BASE_URL}/knowledge/sync-db`,
+  CONTACT_US: `${API_BASE_URL}/contact_us`,
 };
 /**
  * Helper to get the full image URL from relative media paths
@@ -534,6 +535,57 @@ export const getExhibitorCompanies = async (id) => {
   }
 };
 
+/**
+ * Email the website's contact form to the organising committee
+ * Endpoint: POST /api/contact_us
+ *
+ * Throws with a user-readable message when the API rejects the request.
+ *
+ * @param {{ firstName: string, lastName?: string, email: string, phone?: string, affiliation?: string, message: string, agreed?: boolean }} form
+ * @returns {Promise<{ code: number, message: string, results: Array<Object> }>}
+ */
+export const sendContactMessage = async (form) => {
+  // Optional fields must be null (not '') or the API's validation rejects them
+  const optional = (value) => value?.trim() || null;
+
+  try {
+    const response = await fetch(API_ENDPOINTS.CONTACT_US, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+      },
+      body: JSON.stringify({
+        first_name: form.firstName.trim(),
+        last_name: optional(form.lastName),
+        email: form.email.trim().toLowerCase(),
+        phone: optional(form.phone),
+        institution: optional(form.affiliation),
+        message: form.message.trim(),
+        consent: Boolean(form.agreed),
+      }),
+    });
+
+    const data = await response.json().catch(() => null);
+
+    // The API can also report a failure through `code` in the response body
+    if (!response.ok || (typeof data?.code === 'number' && data.code >= 400)) {
+      if (response.status === 422 || data?.code === 422) {
+        throw new Error('Please check your details (email and phone number) and try again.');
+      }
+      throw new Error('Sorry, your message could not be sent. Please try again in a few minutes.');
+    }
+
+    return data;
+  } catch (error) {
+    console.error('Error in sendContactMessage API:', error);
+    if (error instanceof TypeError) {
+      throw new Error('Could not reach the server. Please check your internet connection and try again.', { cause: error });
+    }
+    throw error;
+  }
+};
+
 export default {
   BASE_URL,
   API_BASE_URL,
@@ -550,4 +602,5 @@ export default {
   downloadBrochure,
   extractFilenameFromDisposition,
   syncKnowledgeDb,
+  sendContactMessage,
 };

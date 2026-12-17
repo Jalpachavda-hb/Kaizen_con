@@ -2,6 +2,7 @@ import React from 'react';
 import Hero from '../components/Home/Hero';
 import PresidentWelcome from '../components/Home/PresidentWelcome';
 import StatsSection from '../components/Home/StatsSection';
+import HargisSection from '../components/Home/HargisSection';
 import IdeaSection from '../components/Home/IdeaSection';
 import TracksSection from '../components/Home/TracksSection';
 // import AiExperienceShowcase from '../components/Home/AiExperienceShowcase';
@@ -23,6 +24,9 @@ export default function HomePage() {
 
       {/* Conference Key Stats & Highlights */}
       <StatsSection />
+
+      {/* HARGiS: Atlas of Robotic GI Surgery */}
+      <HargisSection />
 
       {/* The Idea Section */}
       <IdeaSection />

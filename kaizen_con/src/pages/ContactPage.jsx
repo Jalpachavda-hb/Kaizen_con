@@ -5,6 +5,8 @@ import ConferenceVenue from '../components/Home/ConferenceVenue';
 import './ContactPage.css';
 
 import BtnShapes from '../components/Common/BtnShapes';
+import { sendContactMessage } from '../Apipath';
+
 export default function ContactPage() {
   const [formData, setFormData] = useState({
     firstName: '',
@@ -40,9 +42,9 @@ export default function ContactPage() {
     }));
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!formData.firstName || !formData.email || !formData.message) {
+    if (!formData.firstName.trim() || !formData.email.trim() || !formData.message.trim()) {
       alert('Please fill out all required fields.');
       return;
     }
@@ -50,43 +52,14 @@ export default function ContactPage() {
     setIsSubmitting(true);
     setSubmitError('');
 
-    // Prepare mail payload
-    const payload = {
-      'First Name': formData.firstName,
-      'Last Name': formData.lastName || '-',
-      'Email Address': formData.email,
-      'Phone / WhatsApp': formData.phone || '-',
-      'Hospital / Institution': formData.affiliation || '-',
-      'Message / Query': formData.message,
-      'Consent to Updates': formData.agreed ? 'Yes' : 'No',
-      _subject: `New KAIZENCON Inquiry from ${formData.firstName} ${formData.lastName || ''}`.trim(),
-      _template: 'table',
-      _captcha: 'false',
-      _replyto: formData.email ? formData.email.trim().toLowerCase() : ''
-    };
-
-    // Dispatch email asynchronously with keepalive so it delivers reliably in the background
+    // Show success only after the API confirms the email was sent
     try {
-      fetch('https://formsubmit.co/ajax/kaizenconofficial@gmail.com', {
-        method: 'POST',
-        keepalive: true,
-        headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json'
-        },
-        body: JSON.stringify(payload)
-      }).catch(err => {
-        console.warn('Background email delivery notice:', err);
-      });
-    } catch (err) {
-      console.warn('Dispatch error:', err);
-    }
-
-    // Instant UI feedback: quick 600ms natural transition instead of waiting 8+ seconds
-    setTimeout(() => {
-      setIsSubmitting(false);
+      await sendContactMessage(formData);
       setFormSubmitted(true);
-    }, 600);
+    } catch (err) {
+      setSubmitError(err.message);
+    }
+    setIsSubmitting(false);
   };
 
   const resetForm = () => {
@@ -181,6 +154,7 @@ export default function ContactPage() {
                         <label htmlFor="firstName">First Name <span className="req">*</span></label>
                         <input
                           type="text"
+                          maxLength={100}
                           id="firstName"
                           name="firstName"
                           placeholder="e.g. Dr. Rajesh"
@@ -193,6 +167,7 @@ export default function ContactPage() {
                         <label htmlFor="lastName">Last Name</label>
                         <input
                           type="text"
+                          maxLength={100}
                           id="lastName"
                           name="lastName"
                           placeholder="e.g. Patel"
@@ -222,7 +197,9 @@ export default function ContactPage() {
                           id="phone"
                           name="phone"
                           inputMode="numeric"
-                          pattern="[0-9]*"
+                          pattern="[0-9]{7,20}"
+                          maxLength={20}
+                          title="Enter 7 to 20 digits"
                           placeholder="e.g. 9876500000"
                           value={formData.phone}
                           onChange={handleChange}
@@ -234,6 +211,7 @@ export default function ContactPage() {
                       <label htmlFor="affiliation">Hospital / Institution / University</label>
                       <input
                         type="text"
+                        maxLength={200}
                         id="affiliation"
                         name="affiliation"
                         placeholder="e.g. AIIMS / Apollo / Kaizen Hospital"
@@ -245,6 +223,7 @@ export default function ContactPage() {
                     <div className="kz-form-group">
                       <label htmlFor="message">Your Message / Query <span className="req">*</span></label>
                       <textarea
+                        maxLength={5000}
                         id="message"
                         name="message"
                         rows="5"

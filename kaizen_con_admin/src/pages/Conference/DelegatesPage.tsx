@@ -162,6 +162,7 @@ export default function DelegatesPage() {
   const [editingDelegate, setEditingDelegate] = useState<Delegate | null>(null);
   const [form, setForm] = useState<DelegateForm>(EMPTY_DELEGATE_FORM);
   const [formError, setFormError] = useState<string | null>(null);
+  const [showPassword, setShowPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [deletingId, setDeletingId] = useState<number | null>(null);
 
@@ -234,6 +235,7 @@ export default function DelegatesPage() {
   };
 
   const openCreateModal = () => {
+    setShowPassword(false);
     setEditingDelegate(null);
     setForm(EMPTY_DELEGATE_FORM);
     setFormError(null);
@@ -241,6 +243,7 @@ export default function DelegatesPage() {
   };
 
   const openEditModal = (delegate: Delegate) => {
+    setShowPassword(false);
     setEditingDelegate(delegate);
     setForm(formFromDelegate(delegate));
     setFormError(null);
@@ -1320,11 +1323,6 @@ export default function DelegatesPage() {
                     ? `Edit ${form.first_name} ${form.last_name}`.trim()
                     : "Register a delegate"}
                 </h3>
-                <p className="text-[11px] text-gray-500">
-                  {editingDelegate
-                    ? `Updates delegate #${editingDelegate.id} with POST /api/delegates`
-                    : "Creates a new delegate with POST /api/delegates"}
-                </p>
               </div>
               <button
                 type="button"
@@ -1433,15 +1431,30 @@ export default function DelegatesPage() {
                   <label className={labelClass}>
                     Password {!editingDelegate && <span className="text-red-500">*</span>}
                   </label>
-                  <input
-                    type="password"
-                    required={!editingDelegate}
-                    value={form.password}
-                    onChange={(e) => setField("password", e.target.value)}
-                    className={fieldClass}
-                    placeholder={editingDelegate ? "Leave blank to keep the current password" : "Set a login password"}
-                    autoComplete="new-password"
-                  />
+                  <div className="relative">
+                    <input
+                      type={showPassword ? "text" : "password"}
+                      required={!editingDelegate}
+                      value={form.password}
+                      onChange={(e) => setField("password", e.target.value)}
+                      className={`${fieldClass} pr-10 [&::-ms-reveal]:hidden`}
+                      placeholder={editingDelegate ? "Leave blank to keep the current password" : "Set a login password"}
+                      autoComplete="new-password"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((visible) => !visible)}
+                      aria-label={showPassword ? "Hide password" : "Show password"}
+                      title={showPassword ? "Hide password" : "Show password"}
+                      className="absolute inset-y-0 right-0 flex items-center px-3 text-gray-400 hover:text-[#AA2D7B] cursor-pointer"
+                    >
+                      <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" />
+                        <circle cx="12" cy="12" r="3" />
+                        {showPassword && <path d="M3 3l18 18" />}
+                      </svg>
+                    </button>
+                  </div>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
