@@ -905,7 +905,9 @@ export default function AiExperiencePage() {
               <Link to="/programme" className="kz-btn-gradient kz-btn-fx">
                 <BtnShapes />
                 <span>Explore Programme</span>
-                <span className="kz-btn-arrow">→</span>
+                <svg className="kz-btn-arrow" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                  <path d="M3 8H13M13 8L9 4M13 8L9 12" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
               </Link>
               <button
                 type="button"
@@ -1069,7 +1071,9 @@ export default function AiExperiencePage() {
                 <Link to="/programme" className="kz-btn-knowledge-primary kz-btn-fx">
                   <BtnShapes />
                   <span>Explore Programme</span>
-                  <span className="kz-btn-arrow">→</span>
+                  <svg className="kz-btn-arrow" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                    <path d="M3 8H13M13 8L9 4M13 8L9 12" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
                 </Link>
                 <button
                   type="button"
@@ -1078,7 +1082,9 @@ export default function AiExperiencePage() {
                 >
                   <BtnShapes />
                   <span>Try the AI Assistant</span>
-                  <span className="kz-btn-arrow">↑</span>
+                  <svg className="kz-btn-arrow kz-btn-arrow--up" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                    <path d="M8 13V3M8 3L4 7M8 3L12 7" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
                 </button>
               </div>
             </div>

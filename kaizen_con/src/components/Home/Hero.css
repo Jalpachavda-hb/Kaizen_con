@@ -203,7 +203,7 @@
   font-weight: 700;
   font-family: inherit;
   cursor: pointer;
-  transition: all 0.22s ease;
+  transition: all 0.14s ease;
   text-decoration: none;
   box-sizing: border-box;
   box-shadow: none;
@@ -274,7 +274,7 @@
 .kz-btn-arrow {
   width: 17px;
   height: 17px;
-  transition: transform 0.22s ease;
+  transition: transform 0.14s ease;
   flex-shrink: 0;
 }
 
@@ -308,7 +308,7 @@
 .kz-btn-download-icon {
   width: 17px;
   height: 17px;
-  transition: transform 0.22s ease;
+  transition: transform 0.14s ease;
   flex-shrink: 0;
 }
 

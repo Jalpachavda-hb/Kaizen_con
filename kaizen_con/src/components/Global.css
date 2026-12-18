@@ -1194,6 +1194,15 @@
   pointer-events: none;
   /* lets shapes use the button's size (cqw / cqh) in their motion */
   container-type: size;
+  opacity: 0;
+  transition-property: opacity;
+  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  transition-duration: 0.3s;
+}
+
+.kz-btn-fx:hover > .kz-btn-shapes,
+.kz-btn-fx:focus-visible > .kz-btn-shapes {
+  opacity: 1;
 }
 
 .kz-shape {
@@ -1204,10 +1213,7 @@
   height: var(--h);
   margin-left: calc(var(--w) / -2);
   background: var(--kz-shape-color);
-  opacity: 0;
   transform: rotate(var(--r));
-  /* leaving: fade out where they rest */
-  transition: opacity 0.2s ease;
 }
 
 /* Rest point on top of the label text */
@@ -1236,29 +1242,31 @@
   border-radius: 50%;
 }
 
-/* Individual shapes: x position (% of width), size, start angle, delay */
-.kz-shape:nth-child(1) { --x: 12; --w: 10px; --h: 10px; --r: 0deg; --r0: -120deg; --d: 0s;    } /* hexagon   -> bottom  */
-.kz-shape:nth-child(2) { --x: 30; --w: 10px; --h: 9px;  --r: 0deg; --r0: 140deg;  --d: 0.07s; } /* triangle  -> on text */
-.kz-shape:nth-child(3) { --x: 54; --w: 8px;  --h: 8px;  --r: 0deg; --r0: 0deg;    --d: 0.14s; } /* circle    -> on text */
-.kz-shape:nth-child(4) { --x: 74; --w: 11px; --h: 7px;  --r: 0deg; --r0: -100deg; --d: 0.21s; } /* rectangle -> bottom  */
-.kz-shape:nth-child(5) { --x: 91; --w: 9px;  --h: 8px;  --r: 0deg; --r0: 120deg;  --d: 0.28s; } /* triangle  -> bottom  */
+/* Individual shapes: x position (% of width), size, start angle, tight delay for instant hover response */
+.kz-shape:nth-child(1) { --x: 12; --w: 10px; --h: 10px; --r: 0deg; --r0: -120deg; --d: 0s;     } /* hexagon   -> bottom  */
+.kz-shape:nth-child(2) { --x: 30; --w: 10px; --h: 9px;  --r: 0deg; --r0: 140deg;  --d: 0.025s; } /* triangle  -> on text */
+.kz-shape:nth-child(3) { --x: 54; --w: 8px;  --h: 8px;  --r: 0deg; --r0: 0deg;    --d: 0.05s;  } /* circle    -> on text */
+.kz-shape:nth-child(4) { --x: 74; --w: 11px; --h: 7px;  --r: 0deg; --r0: -100deg; --d: 0.075s; } /* rectangle -> bottom  */
+.kz-shape:nth-child(5) { --x: 91; --w: 9px;  --h: 8px;  --r: 0deg; --r0: 120deg;  --d: 0.1s;   } /* triangle  -> bottom  */
 
 .kz-btn-fx:hover .kz-shape,
 .kz-btn-fx:focus-visible .kz-shape {
-  opacity: 1;
-  transition: none;
   will-change: transform;
-  /* vertical: fall + bounces; horizontal: drift out from the centre.
-     The spread lasts exactly as long as the fall (50% of 1.4s). */
+  /* vertical: smooth fall + bounces; horizontal: drift out from the centre.
+     The spread lasts exactly as long as the fall (50% of 1s). */
   animation:
-    kzShapeDrop 1.4s linear var(--d) both,
-    kzShapeSpread 0.7s cubic-bezier(0.33, 1, 0.68, 1) var(--d) both;
+    kzShapeDrop 1s linear var(--d) both,
+    kzShapeSpread 0.5s cubic-bezier(0.33, 1, 0.68, 1) var(--d) both;
 }
 
 /* No shapes on disabled / loading buttons */
+.kz-btn-fx:disabled > .kz-btn-shapes,
+.kz-btn-fx[aria-disabled="true"] > .kz-btn-shapes {
+  opacity: 0;
+}
+
 .kz-btn-fx:disabled .kz-shape,
 .kz-btn-fx[aria-disabled="true"] .kz-shape {
-  opacity: 0;
   animation: none;
 }
 
@@ -1272,13 +1280,9 @@
 /* Smooth fall (ease-in) -> land -> soft jump -> land -> tiny jump -> rest */
 @keyframes kzShapeDrop {
   0% {
-    opacity: 0;
     /* start just above the top edge */
     transform: translateY(calc(-1 * var(--land) - var(--h))) rotate(var(--r0)) scale(0.6);
     animation-timing-function: cubic-bezier(0.5, 0, 0.75, 0);
-  }
-  12% {
-    opacity: 1;
   }
   50% {
     transform: translateY(0) rotate(var(--r)) scale(1);
@@ -1297,12 +1301,14 @@
     animation-timing-function: cubic-bezier(0.5, 0, 0.75, 0);
   }
   100% {
-    opacity: 1;
     transform: translateY(0) rotate(var(--r)) scale(1);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .kz-btn-fx > .kz-btn-shapes {
+    transition: none;
+  }
   .kz-btn-fx:hover .kz-shape,
   .kz-btn-fx:focus-visible .kz-shape {
     animation: none;
