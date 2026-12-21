@@ -13,6 +13,7 @@ interface TopDelegate {
   last_name: string;
   email: string;
   stars: number;
+  sessions_attended: number;
   last_attended_at: string | null;
 }
 
@@ -118,6 +119,7 @@ export default function TopDelegatesPage() {
                   <th className="py-3 px-4">Delegate</th>
                   <th className="py-3 px-4">Registration ID</th>
                   <th className="py-3 px-4 text-center">Sessions Attended</th>
+                  <th className="py-3 px-4 text-center">Stars</th>
                   <th className="py-3 px-4">Last Attended</th>
                 </tr>
               </thead>
@@ -153,6 +155,11 @@ export default function TopDelegatesPage() {
                         </td>
                         <td className="py-3 px-4 font-mono text-[11px] text-gray-500 max-w-[220px] truncate" title={d.registration_id}>
                           {d.registration_id || "—"}
+                        </td>
+                          <td className="py-3 px-4 text-center">
+                          <span className="inline-block px-2.5 py-0.5 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 dark:bg-indigo-950/50 dark:text-indigo-300 dark:border-indigo-800">
+                            {d.sessions_attended}
+                          </span>
                         </td>
                         <td className="py-3 px-4 text-center">
                           <span className="inline-block px-2.5 py-0.5 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 dark:bg-indigo-950/50 dark:text-indigo-300 dark:border-indigo-800">
