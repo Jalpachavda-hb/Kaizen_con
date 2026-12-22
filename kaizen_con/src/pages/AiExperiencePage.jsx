@@ -137,24 +137,13 @@ export default function AiExperiencePage() {
   const currentProfile = PROFILES[selectedProfileKey];
 
   // Section 02 AI Assistant Chat state
-  const [activeAssistantPreset, setActiveAssistantPreset] = useState('day2');
+  const [activeAssistantPreset, setActiveAssistantPreset] = useState('');
   const [chatMessages, setChatMessages] = useState([
     {
       sender: 'ai',
       text: "Hello. I'm the KAIZENCON 2027 Conference Assistant. I'm trained on the full programme, all faculty profiles, and session content. What would you like to know?",
       time: '10:00 AM',
       sessions: null,
-    },
-    {
-      sender: 'user',
-      text: 'What should I attend on Day 2?',
-      time: '10:01 AM',
-    },
-    {
-      sender: 'ai',
-      text: ASSISTANT_PRESETS[0].aiText,
-      time: '10:01 AM',
-      sessions: ASSISTANT_PRESETS[0].sessions,
     },
   ]);
   const [chatInput, setChatInput] = useState('');
@@ -544,7 +533,9 @@ export default function AiExperiencePage() {
 
             {/* Chat Body Messages */}
             <div className="kz-chat-scroll-area">
-              {chatMessages.map((msg, idx) => (
+              {chatMessages
+                .filter((msg) => Boolean((msg.text && String(msg.text).trim()) || (msg.sessions && msg.sessions.length > 0)))
+                .map((msg, idx) => (
                 <div
                   key={idx}
                   className={`kz-chat-msg-row ${msg.sender === 'user' ? 'is-user-msg' : 'is-ai-msg'}`}
