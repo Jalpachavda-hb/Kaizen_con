@@ -591,6 +591,21 @@ export default function TemplatesPage() {
     html = html.replace(/\{\{\s*sender_name\s*\}\}/gi, "Dr. Rajesh Sharma");
     html = html.replace(/\{\{\s*sender_title\s*\}\}/gi, "Organizing Chairman | KAIZENCON 2027");
 
+    // 3. Always preview in light (white) theme, whatever the browser / OS theme is.
+    //    - dark-mode media rules never match: (max-width: 0px)
+    //    - light-mode media rules always match: (min-width: 0px)
+    //    - color-scheme "light only" stops the browser's own dark defaults
+    html = html.replace(/prefers-color-scheme\s*:\s*dark/gi, "max-width: 0px");
+    html = html.replace(/prefers-color-scheme\s*:\s*light/gi, "min-width: 0px");
+    const forceLightTheme =
+      `<meta name="color-scheme" content="light only">` +
+      `<style>:root{color-scheme:light only !important;}html,body{background-color:#ffffff;}</style>`;
+    if (/<head[^>]*>/i.test(html)) {
+      html = html.replace(/<head([^>]*)>/i, `<head$1>${forceLightTheme}`);
+    } else {
+      html = forceLightTheme + html;
+    }
+
     return html;
   }, [selectedPreviewTemplate, previewRecipientName, previewHospitalName]);
 
@@ -1330,6 +1345,7 @@ export default function TemplatesPage() {
                       title="Desktop Email Preview"
                       srcDoc={renderedPreviewContent}
                       className="w-full flex-1 border-0 bg-white"
+                      style={{ colorScheme: "light" }}
                       sandbox="allow-same-origin"
                     />
                   </div>
@@ -1347,6 +1363,7 @@ export default function TemplatesPage() {
                         title="Mobile Email Preview"
                         srcDoc={renderedPreviewContent}
                         className="w-full flex-1 border-0 bg-white"
+                        style={{ colorScheme: "light" }}
                         sandbox="allow-same-origin"
                       />
                     </div>
