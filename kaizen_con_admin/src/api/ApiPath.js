@@ -2378,6 +2378,10 @@ export const createPoll = async (pollData) => {
       question: pollData.question,
       options: pollData.options,
     };
+    // 'before' | 'after' pairs two polls for the swing comparison; omitted for an ordinary poll
+    if (pollData.poll_status) {
+      payload.poll_status = pollData.poll_status;
+    }
 
     const response = await fetch(`${BASE_URL}/polling/api/admin/polls`, {
       method: 'POST',
@@ -2684,6 +2688,43 @@ export const getPollById = async (pollId) => {
 
 // Alias for convenience
 export const getLivePoll = getPollById;
+
+/**
+ * Compare a before/after poll pair: votes, percentages and swing per answer
+ * Endpoint: GET /polling/api/polls/{poll_id}/swing
+ * Header: Authorization: Bearer <access_token>
+ * Pass either poll of the pair. A side is null until that poll exists.
+ *
+ * @param {number|string} pollId
+ * @returns {Promise<any>} { question, before, after, options: [{ text, before_votes, after_votes, before_percent, after_percent, swing }] }
+ */
+export const getPollSwing = async (pollId) => {
+  try {
+    const response = await fetch(`${BASE_URL}/polling/api/polls/${Number(pollId)}/swing`, {
+      method: 'GET',
+      headers: bearerHeaders({
+        Accept: 'application/json',
+      }),
+    });
+
+    const data = await response.json().catch(() => null);
+
+    if (!response.ok) {
+      handleUnauthorized(response);
+      let errorMessage = `Failed to fetch poll swing: ${response.status}`;
+      if (typeof data?.detail === 'string') errorMessage = data.detail;
+      else if (Array.isArray(data?.detail)) {
+        errorMessage = data.detail.map((d) => d.msg || JSON.stringify(d)).join(', ');
+      }
+      throw new Error(errorMessage);
+    }
+
+    return data;
+  } catch (error) {
+    console.error('Error in getPollSwing API:', error);
+    throw error;
+  }
+};
 
 /**
  * Unified Polling API:

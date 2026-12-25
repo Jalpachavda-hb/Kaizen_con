@@ -14,6 +14,7 @@ import {
   BASE_URL,
 } from "../../api/ApiPath";
 import Swal from "sweetalert2";
+import PollSwingView from "./PollSwingView";
 
 export interface PollOption {
   id: string | number;
@@ -37,6 +38,7 @@ export interface PollItem {
   category?: string;
   poll_url?: string;
   qr_code_url?: string;
+  pollStage?: "before" | "after" | null;
 }
 
 export default function PollsPage() {
@@ -71,6 +73,10 @@ export default function PollsPage() {
   const [showLiveResults, setShowLiveResults] = useState(true);
   const [timerMinutes, setTimerMinutes] = useState(5);
   const [category, setCategory] = useState("");
+  const [pollStage, setPollStage] = useState<"" | "before" | "after">("");
+
+  // Before/after swing comparison
+  const [swingPollId, setSwingPollId] = useState<string | null>(null);
 
   // Live Presentation View Modal
   const [presenterPoll, setPresenterPoll] = useState<PollItem | null>(null);
@@ -134,6 +140,7 @@ export default function PollsPage() {
           showLiveResults: true,
           createdAt: p.created_at || new Date().toISOString(),
           poll_url: p.poll_url,
+          pollStage: p.poll_status ?? null,
           qr_code_url: p.qr_code_url
             ? p.qr_code_url.startsWith("http")
               ? p.qr_code_url
@@ -440,6 +447,7 @@ export default function PollsPage() {
     setShowLiveResults(true);
     setTimerMinutes(5);
     setCategory("");
+    setPollStage("");
     setIsModalOpen(true);
   };
 
@@ -512,6 +520,7 @@ export default function PollsPage() {
         await createPoll({
           question: question.trim(),
           options: cleanOptions,
+          poll_status: pollStage || undefined,
         });
 
         success("Live poll created successfully via API!");
@@ -1004,6 +1013,23 @@ export default function PollsPage() {
 
                   <button
                     type="button"
+                    onClick={() => setSwingPollId(currentPoll.id)}
+                    disabled={!currentPoll.pollStage}
+                    className="w-full inline-flex items-center justify-center gap-2 px-3 py-2 text-xs font-semibold text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/50 hover:bg-amber-100 dark:hover:bg-amber-900/60 rounded-xl transition cursor-pointer border border-amber-200 dark:border-amber-800 disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" />
+                    </svg>
+                    <span>Show Swing</span>
+                  </button>
+                  {!currentPoll.pollStage && (
+                    <p className="text-[11px] text-center text-gray-500 dark:text-gray-400">
+                      Swing works only for polls created as Before or After.
+                    </p>
+                  )}
+
+                  <button
+                    type="button"
                     onClick={() => {
                       setVotingPoll(currentPoll);
                       setSelectedOptionId(null);
@@ -1125,6 +1151,13 @@ export default function PollsPage() {
                       {poll.status === "scheduled" && (
                         <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-sky-100 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300">
                           SCHEDULED
+                        </span>
+                      )}
+
+                      {/* Before / After stage */}
+                      {poll.pollStage && (
+                        <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold uppercase bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300">
+                          {poll.pollStage}
                         </span>
                       )}
 
@@ -1364,6 +1397,33 @@ export default function PollsPage() {
                     <option value="closed">Closed</option>
                   </select>
                 </div>
+
+                {/* Before / After stage (needed for swing) */}
+                {!editingPoll && (
+                  <div>
+                    <label
+                      htmlFor="poll_stage"
+                      className="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1"
+                    >
+                      Before / After Session
+                    </label>
+                    <select
+                      id="poll_stage"
+                      value={pollStage}
+                      onChange={(e) => setPollStage(e.target.value as "" | "before" | "after")}
+                      className="w-full text-xs bg-gray-50 dark:bg-gray-800/80 border border-gray-200 dark:border-gray-700 rounded-xl px-3 py-2 text-gray-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-[#AA2D7B]"
+                    >
+                      <option value="">Ordinary poll (no swing)</option>
+                      <option value="before">Before session</option>
+                      <option value="after">After session</option>
+                    </select>
+                    {pollStage && (
+                      <p className="text-[11px] text-gray-500 dark:text-gray-400 mt-1">
+                        Use exactly the same question and options in the Before and After polls so they can be compared.
+                      </p>
+                    )}
+                  </div>
+                )}
 
                 {/* Options Dynamic List */}
                 <div className="space-y-2 pt-1">
@@ -1881,6 +1941,11 @@ export default function PollsPage() {
             </div>
           </div>
         </div>
+      )}
+
+      {/* BEFORE / AFTER SWING (GET /polling/api/polls/{poll_id}/swing) */}
+      {swingPollId && (
+        <PollSwingView pollId={swingPollId} onClose={() => setSwingPollId(null)} />
       )}
 
       {/* TEST / SIMULATE ATTENDEE VOTE MODAL */}
