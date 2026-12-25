@@ -92,6 +92,7 @@ export default function CreateCampaignPage() {
     max_followups: 1,
     max_sends_per_day: 1000,
     re_mail: true,
+    only_register_delegate: false,
     contact_ids: [] as string[],
   });
 
@@ -426,6 +427,7 @@ export default function CreateCampaignPage() {
         max_followups: Number(formData.max_followups) || 0,
         max_sends_per_day: Number(formData.max_sends_per_day) || 10,
         re_mail: Boolean(formData.re_mail),
+        only_register_delegate: formData.only_register_delegate,
         attachments: attachments,
       });
 
@@ -1066,6 +1068,35 @@ export default function CreateCampaignPage() {
                 </div>
                 <p className="text-[11px] text-gray-400 mt-1">
                   re_mail: {formData.re_mail ? "true" : "false"}
+                </p>
+              </div>
+
+              {/* Registered Delegates Only */}
+              <div>
+                <label
+                  htmlFor="only_register_delegate"
+                  className="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1"
+                >
+                  Only Registered Delegates
+                </label>
+                <select
+                  id="only_register_delegate"
+                  value={String(formData.only_register_delegate)}
+                  onChange={(e) =>
+                    setFormData({
+                      ...formData,
+                      only_register_delegate: e.target.value === "true",
+                    })
+                  }
+                  className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-[#AA2D7B] cursor-pointer"
+                >
+                  <option value="false">False - All selected contacts</option>
+                  <option value="true">True - Registered delegates only</option>
+                </select>
+                <p className="text-[11px] text-gray-400 mt-1">
+                  {formData.only_register_delegate
+                    ? "Selected contacts who are not registered delegates will be left out"
+                    : "Sends to all selected contacts, registered or not"}
                 </p>
               </div>
             </div>

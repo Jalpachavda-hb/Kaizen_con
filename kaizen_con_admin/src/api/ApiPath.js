@@ -1612,6 +1612,11 @@ export const createCampaign = async (campaignData) => {
         formData.append('re_mail', String(Boolean(campaignData.re_mail)));
       }
 
+      // true = send only to contacts who are registered delegates
+      if (campaignData.only_register_delegate !== undefined) {
+        formData.append('only_register_delegate', String(Boolean(campaignData.only_register_delegate)));
+      }
+
       // Contact IDs: comma-separated or array
       const contactIds = Array.isArray(campaignData.contact_ids)
         ? campaignData.contact_ids
