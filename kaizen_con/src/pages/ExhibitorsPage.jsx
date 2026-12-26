@@ -14,6 +14,26 @@ import { getExhibitorCompanies, getImageUrl } from '../Apipath';
 import './ExhibitorsPage.css';
 
 import BtnShapes from '../components/Common/BtnShapes';
+
+// Descriptions come from the admin rich-text editor: escape everything, then
+// re-enable only simple formatting tags so no other HTML can reach the page.
+function toSafeDescriptionHtml(text) {
+  return text
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;|&apos;/gi, "'")
+    .replace(/&amp;/gi, '&')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/&lt;\s*(\/?)\s*(b|strong|i|em|u)\s*&gt;/gi, '<$1$2>')
+    .replace(/&lt;\s*br\s*\/?\s*&gt;/gi, '<br />')
+    .replace(/\r?\n/g, '<br />');
+}
+
 const TIER_DEFINITIONS = [
   {
     key: 'solitaire',
@@ -351,10 +371,15 @@ export default function ExhibitorsPage() {
             )}
           </div>
 
-          <p className="kz-exh-description">
-            {exhibitor.description ||
-              'Presenting next-generation surgical solutions, clinical innovation, and healthcare technology at KaizenCon 2027.'}
-          </p>
+          <p
+            className="kz-exh-description"
+            dangerouslySetInnerHTML={{
+              __html: toSafeDescriptionHtml(
+                exhibitor.description ||
+                  'Presenting next-generation surgical solutions, clinical innovation, and healthcare technology at KaizenCon 2027.'
+              ),
+            }}
+          />
 
           <div className="kz-exh-card-footer">
             <button
@@ -630,10 +655,15 @@ export default function ExhibitorsPage() {
 
                 <div className="kz-exh-modal-desc-wrap">
                   <span className="kz-exh-modal-section-label">About the Exhibitor</span>
-                  <p className="kz-exh-modal-desc">
-                    {activeExhibitor.description ||
-                      'Official KaizenCon 2027 exhibition partner showcasing surgical technologies and healthcare innovations.'}
-                  </p>
+                  <p
+                    className="kz-exh-modal-desc"
+                    dangerouslySetInnerHTML={{
+                      __html: toSafeDescriptionHtml(
+                        activeExhibitor.description ||
+                          'Official KaizenCon 2027 exhibition partner showcasing surgical technologies and healthcare innovations.'
+                      ),
+                    }}
+                  />
                 </div>
 
                 <div className="kz-exh-modal-actions">

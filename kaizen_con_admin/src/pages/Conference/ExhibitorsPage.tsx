@@ -4,6 +4,8 @@ import PageMeta from "../../components/common/PageMeta";
 import { AdminPageContainer } from "../../components/common/AdminPageContainer";
 import { TablePagination } from "../../components/common/TablePagination";
 import { TableLoader } from "../../components/common/DataLoader";
+import RichTextEditor from "../../components/common/RichTextEditor";
+import { stripDescriptionHtml } from "../../utils/formatDescription";
 import {
   BASE_URL,
   getExhibitorCompanies,
@@ -161,7 +163,7 @@ export default function ExhibitorsPage() {
       return (
         (c.company_name || "").toLowerCase().includes(q) ||
         (c.website_link || "").toLowerCase().includes(q) ||
-        (c.description || "").toLowerCase().includes(q)
+        stripDescriptionHtml(c.description).toLowerCase().includes(q)
       );
     }).sort(compareByRank);
   }, [companies, search, typeFilter]);
@@ -193,7 +195,8 @@ export default function ExhibitorsPage() {
     setEditingCompany(company);
     setCompanyName(company.company_name || "");
     setWebsiteLink(company.website_link || "");
-    setDescription(company.description || "");
+    // Older descriptions are plain text; keep their line breaks in the rich-text editor
+    setDescription((company.description || "").replace(/\r?\n/g, "<br>"));
     setType(normalizeExhibitorType(company.type) || "Solitaire");
     setRank(company.rank != null ? String(company.rank) : "");
     setLogoPreview(getFullImageUrl(company.logo));
@@ -444,8 +447,8 @@ export default function ExhibitorsPage() {
                             <span className="text-gray-400">—</span>
                           )}
                         </td>
-                        <td className="py-3 px-4 text-gray-500 max-w-xs truncate" title={company.description}>
-                          {company.description || "—"}
+                        <td className="py-3 px-4 text-gray-500 max-w-xs truncate" title={stripDescriptionHtml(company.description)}>
+                          {stripDescriptionHtml(company.description) || "—"}
                         </td>
                         <td className="py-3 px-4 text-center">
                           <span className={`inline-block px-2 py-0.5 rounded-full text-[11px] font-semibold border ${typeMeta.badge}`}>
@@ -606,12 +609,10 @@ export default function ExhibitorsPage() {
 
                 <div>
                   <label className="block font-semibold text-gray-700 dark:text-gray-300 mb-1">Description</label>
-                  <textarea
-                    rows={4}
+                  <RichTextEditor
                     value={description}
-                    onChange={(e) => setDescription(e.target.value)}
+                    onChange={setDescription}
                     placeholder="Short description of the company and what it will exhibit..."
-                    className="w-full px-3 py-2 border border-gray-200 dark:border-gray-700 dark:bg-gray-900 rounded-lg focus:outline-none focus:border-[#AA2D7B] resize-y"
                   />
                 </div>
               </div>

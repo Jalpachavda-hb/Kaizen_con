@@ -96,7 +96,7 @@ const conferenceNavSections: NavSection[] = [
         icon: <DatabaseSyncIcon className="w-5 h-5" />,
       },
       {
-        name: "Exhibitors",
+        name: "Exhibitors & startup",
         path: "/exhibitors",
         aliases: ["/conference/exhibitors"],
         icon: <ExhibitorsIcon className="w-5 h-5" />,
