@@ -536,7 +536,7 @@ export const deleteSpeaker = async (speakerId) => {
  * GET    /api/exibutor_company?id=        -> list (or single when id given)
  * POST   /api/exibutor_company            -> create / update (multipart; send id to update)
  * DELETE /api/exibutor_company/{company_id}
- * type is one of: "Solitaire" | "Platinum" | "Golden" | "Silver"
+ * type is one of: "Solitaire" | "Platinum" | "Golden" | "Silver" | "AI & Health-med Startup"
  */
 const parseApiError = (data, fallback) => {
   if (data) {

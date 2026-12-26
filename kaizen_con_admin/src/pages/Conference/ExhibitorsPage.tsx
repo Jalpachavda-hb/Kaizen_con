@@ -13,7 +13,7 @@ import {
   deleteExhibitorCompany,
 } from "../../api/ApiPath";
 
-export type ExhibitorType = "Solitaire" | "Platinum" | "Golden" | "Silver";
+export type ExhibitorType = "Solitaire" | "Platinum" | "Golden" | "Silver" | "AI & Health-med Startup";
 
 export interface ExhibitorCompany {
   id: number;
@@ -30,6 +30,7 @@ const TYPE_OPTIONS: { value: ExhibitorType; label: string; badge: string }[] = [
   { value: "Platinum", label: "Platinum", badge: "bg-slate-100 text-slate-700 border-slate-300" },
   { value: "Golden", label: "Golden", badge: "bg-amber-50 text-amber-700 border-amber-300" },
   { value: "Silver", label: "Silver", badge: "bg-gray-50 text-gray-600 border-gray-300" },
+  { value: "AI & Health-med Startup", label: "AI & Health-med Startup", badge: "bg-teal-50 text-teal-700 border-teal-200" },
 ];
 
 const LEGACY_TYPE_MAP: Record<string, ExhibitorType> = {
@@ -42,6 +43,7 @@ const LEGACY_TYPE_MAP: Record<string, ExhibitorType> = {
   gold: "Golden",
   fourth: "Silver",
   silver: "Silver",
+  "ai & health-med startup": "AI & Health-med Startup",
 };
 
 const normalizeExhibitorType = (rawType: string | null | undefined): ExhibitorType | "" => {

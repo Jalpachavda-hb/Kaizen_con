@@ -9,6 +9,7 @@ import {
   LuArrowUpRight,
   LuBuilding2,
   LuRefreshCw,
+  LuRocket,
 } from 'react-icons/lu';
 import { getExhibitorCompanies, getImageUrl } from '../Apipath';
 import './ExhibitorsPage.css';
@@ -63,6 +64,13 @@ const TIER_DEFINITIONS = [
     rank: 4,
     aliases: ['fourth', 'silver'],
   },
+  {
+    key: 'startup',
+    label: 'AI & Health-med Startup',
+    tagline: 'Emerging AI & Health-med Innovators',
+    rank: 5,
+    aliases: ['ai & health-med startup'],
+  },
 ];
 
 const resolveTierMeta = (rawType) => {
@@ -73,7 +81,7 @@ const resolveTierMeta = (rawType) => {
     key: 'partner',
     label: rawType ? String(rawType).trim() : 'Partner',
     tagline: 'Conference Exhibition Partners',
-    rank: 5,
+    rank: 6,
     aliases: [],
   };
 };
@@ -127,6 +135,9 @@ function TierEmblem({ tierKey, className = '' }) {
         <path d="m12 2 2.9 6.26L22 9.27l-5 4.87 1.18 6.86L12 17.77 5.82 21l1.18-6.86-5-4.87 7.1-1.01L12 2z" />
       </svg>
     );
+  }
+  if (tierKey === 'startup') {
+    return <LuRocket className={className} aria-hidden="true" />;
   }
   return (
     <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

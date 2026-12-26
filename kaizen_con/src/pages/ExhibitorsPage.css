@@ -305,6 +305,12 @@
   color: #4b5563;
 }
 
+.kz-exh-crest-startup {
+  background: linear-gradient(135deg, #f0fdfa 0%, #ccfbf1 100%);
+  border: 1px solid rgba(13, 148, 136, 0.32);
+  color: #0f766e;
+}
+
 .kz-exh-crest-partner {
   background: linear-gradient(135deg, #faf5ff 0%, #f3e8ff 100%);
   border: 1px solid rgba(126, 34, 206, 0.28);
@@ -406,6 +412,17 @@
   z-index: 3;
 }
 
+.kz-exh-tier-startup::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: linear-gradient(90deg, #0f766e, #14b8a6, #99f6e4);
+  z-index: 3;
+}
+
 /* Studio Logo Pedestal */
 .kz-exh-logo-stage {
   position: relative;
@@ -458,6 +475,7 @@
 .kz-exh-tier-platinum .kz-exh-tier-icon { color: #475569; }
 .kz-exh-tier-golden .kz-exh-tier-icon { color: #d97706; }
 .kz-exh-tier-silver .kz-exh-tier-icon { color: #6b7280; }
+.kz-exh-tier-startup .kz-exh-tier-icon { color: #0d9488; }
 
 .kz-exh-logo-frame {
   position: relative;
